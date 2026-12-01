@@ -6,10 +6,11 @@
 // ・SNSのアプリの中では、上に帯（開くたび。× でその回は閉じる）。LINE は URL に印を付けて、Safari／Chrome で開き直してもらう
 // ・ホーム画面に追加の声かけは、最初の画面と、最初のスタンプの直後の2回まで（音・光・振動なし。帯で）
 // ・iPhone の Safari → アイコンの引っ越しは、引き継ぎコードで。移したあと、もとの場所で開くと「記録は移した先にあります」の帯
-import { $, esc, mobileOS, isStandalone, icon, inAppName } from './util.js?v=0.37.9';
-import { S, save } from './state.js?v=0.37.9';
-import { openModal, closeModal, toast } from './ui.js?v=0.37.9';
-import { openGiveCode, checkMoved } from './transfer_ui.js?v=0.37.9';
+import { $, esc, mobileOS, isStandalone, icon, inAppName, NATIVE } from './util.js?v=0.39.6';
+import { S, save } from './state.js?v=0.39.6';
+import { openModal, closeModal, toast } from './ui.js?v=0.39.6';
+import { openGiveCode, checkMoved } from './transfer_ui.js?v=0.39.6';
+import { storeButtons, openAppMove } from './appmove_ui.js?v=0.39.6'; // 12/1 アプリ公開：ホーム画面に追加の代わりに、ストアのアプリをすすめる（v0.39.6）
 
 // ---------- 開いた場所 ----------
 // SNSなどのアプリの中のブラウザなら、その名前（わからないアプリは 'app'）。ふつうのブラウザ・ホーム画面のアイコンなら ''
@@ -60,26 +61,19 @@ export function startGate(next) {
   const box = $('#onboard-box'); $('#onboard').hidden = false;
   const stay = '<button class="btn wide" id="gt-stay">このまま始める</button>';
   const bind = () => { $('#gt-stay').onclick = () => next(); if ($('#gt-copy')) $('#gt-copy').onclick = copyURL; };
-  if (app) { // SNSなどのアプリの中：ここではホーム画面に追加できないので、先に Safari／Chrome へ
-    box.innerHTML = `<div class="ob-catch"><b>本めぐり</b>本屋をめぐって、本とめぐりあう</div><div class="art gate-art">${ART_OUT}</div><h2 class="gate-h">${browserName()}で開いてください</h2>
-      <p>いまは${esc(whereText(app))}で開いています。ここでは、スタンプなどの記録が残りにくく、ホーム画面にも置けません。</p>${inAppSteps(os)}
-      <div class="actions gate-actions">${os === 'android' ? `<a class="btn primary wide" id="gt-chrome" href="${esc(chromeLink())}">Chromeで開く</a>` : ''}<button class="btn ${os === 'android' ? '' : 'primary '}wide" id="gt-copy">URLをコピー</button>${stay}</div>`;
+  if (app) { // SNSなどのアプリの中：ここでは記録が残りにくいので、ストアのアプリか Safari／Chrome へ（v0.39.6：アプリを先に）
+    box.innerHTML = `<div class="ob-catch"><b>本めぐり</b>本屋をめぐって、本とめぐりあう</div><div class="art gate-art">${ART_OUT}</div><h2 class="gate-h">アプリで遊ぶのがおすすめです</h2>
+      <p>いまは${esc(whereText(app))}で開いています。ここでは、スタンプなどの記録が残りにくいので、ストアから入れるアプリか、${browserName()}で開いて遊んでください。</p>
+      <div class="actions gate-actions">${storeButtons('wide')}</div>
+      <p class="hint">${browserName()}で開くとき</p>${inAppSteps(os)}
+      <div class="actions gate-actions">${os === 'android' ? `<a class="btn wide" id="gt-chrome" href="${esc(chromeLink())}">Chromeで開く</a>` : ''}<button class="btn wide" id="gt-copy">URLをコピー</button>${stay}</div>`;
     bind(); return;
   }
-  const draw = () => {
-    const canAdd = os === 'android' && !!BIP;
-    box.innerHTML = `<div class="ob-catch"><b>本めぐり</b>本屋をめぐって、本とめぐりあう</div><div class="art gate-art">${ART_HOME}</div><h2 class="gate-h">ホーム画面に追加してから始めると、記録が消えにくくなります</h2>
-      <p>${homeWhy(os)}</p>${canAdd ? '' : homeSteps(os)}
-      <div class="actions gate-actions">${canAdd ? '<button class="btn primary wide" id="gt-add">ホーム画面に追加する</button>' : ''}${stay}</div>`;
-    bind();
-    if ($('#gt-add')) $('#gt-add').onclick = async () => {
-      const ok = await installNow();
-      if (!ok) { draw(); return; }
-      box.innerHTML = `<div class="art">${ART_HOME}</div><h2>ホーム画面に追加しました</h2><p>ホーム画面の「本めぐり」から開いてください。ここで続けても、記録は同じです。</p><div class="actions gate-actions">${stay}</div>`; bind();
-    };
-  };
-  draw();
-  if (os === 'android' && !BIP) bipWait.push(() => { if (!$('#onboard').hidden && $('#gt-stay') && !$('#gt-add')) draw(); }); // あとから「追加する」が使えるようになったら出し直す
+  // スマホのブラウザ（12/1 ぶっくまさん「ブラウザで開いていたら、ホームに追加するよう促されました。もうアプリでよくね？」→ v0.39.6：ストアのアプリをすすめる。ホーム画面に追加のやり方は、設定の「記録を守る」に残す）
+  box.innerHTML = `<div class="ob-catch"><b>本めぐり</b>本屋をめぐって、本とめぐりあう</div><div class="art gate-art">${ART_HOME}</div><h2 class="gate-h">本めぐりは、アプリで遊べます</h2>
+    <p>ストアから入れるアプリができました。記録が消えにくく、アプリだけの「自分の本屋」や日記もあります。</p>
+    <div class="actions gate-actions">${storeButtons('wide')}<button class="btn wide" id="gt-stay">このままブラウザで始める</button></div>`;
+  bind();
 }
 
 // ---------- 上の帯（静かに。× でその回だけ閉じる） ----------
@@ -127,14 +121,36 @@ export function startBands() {
   setTimeout(check, 3500); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
 }
 function movedBand() {
-  showBand('moved', '記録は、移した先（ホーム画面のアイコンや新しい端末）にあります。ここで続けると、記録が分かれます', [['ここで続ける', () => { S.settings.movedStay = 1; save(); hideBand('moved'); }]], 'alert', true);
+  if (isStandalone() && !NATIVE) { movedScreen(); return; } // ホーム画面のブラウザ版のアイコンから開いたら、帯ではなく画面で「このアイコンは消して大丈夫」（v0.39.3）
+  showBand('moved', '記録は、移した先（アプリ・ホーム画面のアイコン・新しい端末）にあります。ここで続けると、記録が分かれます', [['ここで続ける', () => { S.settings.movedStay = 1; save(); hideBand('moved'); }]], 'alert', true); // 12/1：「アプリ」を足した
+}
+// 移したあと、ホーム画面のブラウザ版のアイコンから開いたとき（v0.39.3・12/1 ぶっくまさん「アプリに移行したあと…アンインストールの案内だせたりするの？ホーム画面に追加した人だけ」→「お願いします」）
+// 出すのは「コードが受け取られた」と確かめられた人だけ（iPhone はアイコンを消すと、その記録も消えるため）。「ここで続ける」を押すまで、開くたびに出す
+// ページからアイコンは消せないので、消し方を案内するだけ。本物のアプリが入っているかは、ブラウザ版からはわからない
+let movedShown = false;
+function movedScreen(tries = 0) {
+  if (movedShown || S.settings.movedStay || !S.settings.moved) return;
+  const busy = !$('#modal').hidden || !$('#onboard').hidden || $('#setup') || $('#pfask') || $('#tour');
+  if (busy) { if (tries < 40) setTimeout(() => movedScreen(tries + 1), 3000); return; } // ほかの画面が出ているあいだは待つ
+  movedShown = true;
+  const how = mobileOS() === 'ios'
+    ? '<ol class="plain"><li>ホーム画面に戻り、このブラウザ版のアイコンを長押しする</li><li>「ブックマークを削除」→「削除」を押す</li></ol><p class="hint">長押しして「Appを削除」と出るほうは、アプリの本めぐりです。そちらは消さないでください。</p>'
+    : '<ol class="plain"><li>ホーム画面に戻り、このブラウザ版のアイコンを長押しする</li><li>「アンインストール」か「削除」を押す（画面の上の「削除」まで、ずらす機種もあります）</li></ol>';
+  openModal(`<h2>記録は、移した先にあります</h2><p>このアイコン（ブラウザ版）の記録は、引き継ぎコードで、アプリ（または新しい端末）に移っています。<b>このアイコンは、消して大丈夫です。</b></p>
+    <h3>このアイコンの消し方</h3>${how}
+    <p class="hint">どちらがブラウザ版かわからないときは、開いてみてください。この画面が出るほう、左上に「本めぐり ブラウザ版」と出るほうが、ブラウザ版です。</p>
+    <p class="muted small">ここで続けることもできます。そのときは、アプリとここで記録が分かれます。</p>
+    <div class="actions"><button class="btn primary" id="mv-ok">わかった</button><button class="btn ghost" id="mv-stay">ここで続ける</button></div>`);
+  $('#mv-ok').onclick = closeModal;
+  $('#mv-stay').onclick = () => { S.settings.movedStay = 1; save(); closeModal(); };
 }
 
 // ---------- 最初のスタンプの直後に、もう1回だけ（声かけは全部で2回まで） ----------
 export function homeNudge() {
-  if (isStandalone() || inAppName() || !mobileOS()) return;
+  if (NATIVE || isStandalone() || inAppName() || !mobileOS()) return;
   if ((S.settings.homeAsk || 0) >= 2) return;
   if (Object.values(S.stamps).filter((x) => !x.trial).length !== 1) return;
   S.settings.homeAsk = 2; save();
-  setTimeout(() => showBand('home', 'このスタンプを守るために、ホーム画面に追加しませんか', [['やり方', () => { hideBand('home'); homeTip(); }]], 'add'), 1200); // 注意の印ではなく「＋」で（すすめるだけなので）
+  if (S.settings.appBandOff || $('#band-app')) return; // 12/1（v0.39.6）：アプリの帯が出ているとき・帯を「消す」にした人には出さない
+  setTimeout(() => showBand('home', 'このスタンプを守るために、アプリ版にしませんか。記録はそのまま移せます', [['くわしく', () => { hideBand('home'); openAppMove(); }]], 'add'), 1200); // 前は「ホーム画面に追加しませんか」
 }

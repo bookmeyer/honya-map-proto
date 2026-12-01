@@ -1,16 +1,17 @@
 // 本のカード：本と出会った（バーコード・書名でさがす・名前）→ カードの画面
-import { PG } from './config.js?v=0.37.9';
-import { esc, icon, $, fmtDate, todayISO, emit } from './util.js?v=0.37.9';
-import { S } from './state.js?v=0.37.9';
-import { sfx, haptic } from './audio.js?v=0.37.9';
-import { POS } from './position.js?v=0.37.9';
-import { placeWord, isLib, BYID } from './data.js?v=0.37.9';
-import * as G from './game.js?v=0.37.9';
-import * as E from './events.js?v=0.37.9';
-import { cardImage, shareBlob } from './share.js?v=0.37.9';
-import * as R from './reading.js?v=0.37.9';
-import { openModal, closeModal, searchBook, scanIsbn, stopScan, toast, refreshHud, setSub, switchView, confirmBox } from './ui.js?v=0.37.9';
-import { applyMapStates, openSheet } from './map_ui.js?v=0.37.9';
+import { PG } from './config.js?v=0.39.6';
+import { esc, icon, $, fmtDate, todayISO, emit } from './util.js?v=0.39.6';
+import { S } from './state.js?v=0.39.6';
+import { sfx, haptic } from './audio.js?v=0.39.6';
+import { POS } from './position.js?v=0.39.6';
+import { placeWord, isLib, BYID } from './data.js?v=0.39.6';
+import * as G from './game.js?v=0.39.6';
+import * as E from './events.js?v=0.39.6';
+import { cardImage, shareBlob } from './share.js?v=0.39.6';
+import * as R from './reading.js?v=0.39.6';
+import { openModal, closeModal, searchBook, scanIsbn, stopScan, toast, refreshHud, setSub, switchView, confirmBox } from './ui.js?v=0.39.6';
+import { applyMapStates, openSheet } from './map_ui.js?v=0.39.6';
+import { afterCard } from './myshop_ui.js?v=0.39.6'; // 自分の本屋（v0.39.0）
 
 // ---------- カード ----------
 // カードをシェアする（v0.23.0：カードができた画面からも。テストプレイの声「この書店でこの本を買いました、を共有したい」・ぶっくまさん「シェアしやすい形が良い」）
@@ -49,8 +50,9 @@ function cardForm(st, b) {
 // カードができたあと（v0.14）：この本を、ここから読む／いま読んでいる本に入れる／めぐり帳で見る
 function cardDone(st, c, res, inStore) {
   const go = inStore && !POS.fake && !st.demo && !R.activeTrip(); const inR = R.inReading(c);
-  openModal(`<h2>カードができました</h2><div class="card-full"><div class="cover">${c.cover ? `<img src="${esc(c.cover)}" alt="" referrerpolicy="no-referrer">` : '<div class="notitle">表紙なし</div>'}</div><div style="flex:1;min-width:0"><div><b>${esc(c.title)}</b></div><div class="muted small">${esc(c.sn)}　${fmtDate(c.d)}</div><div class="gain-s">+${res.total}ページ${res.lv.after > res.lv.before ? `　📖 第${res.lv.after}巻に入った！` : ''}</div></div></div>
+  openModal(`<h2>カードができました</h2><div class="card-full"><div class="cover">${c.cover ? `<img src="${esc(c.cover)}" alt="" referrerpolicy="no-referrer">` : '<div class="notitle">表紙なし</div>'}</div><div style="flex:1;min-width:0"><div><b>${esc(c.title)}</b></div><div class="muted small">${esc(c.sn)}　${fmtDate(c.d)}</div><div class="gain-s">+${res.total}ページ${res.lv.after > res.lv.before ? `　📖 第${res.lv.after}巻に入った！` : ''}</div></div></div><div id="cs-shop"></div>
     <div class="actions">${go ? `<button class="btn primary wide" id="cs-go">📖 この本を、ここから読む</button>` : ''}<button class="btn ${go ? '' : 'primary '}wide" id="cs-read"${inR ? ' disabled' : ''}>${inR ? 'いま読んでいる本に入っています' : 'いま読んでいる本に入れる'}</button><button class="btn wide" id="cs-share">${icon('share')}シェアする</button><button class="btn wide" id="cs-see">めぐり帳で見る</button><button class="btn ghost wide" id="cs-close">閉じる</button></div><div id="cs-out"></div>`);
+  afterCard($('#cs-shop'), c, inStore && !POS.fake && !st.demo); // 自分の本屋：棚に入った／はじめて本屋のそばで出会ったら「開店しませんか」（v0.39.0）
   $('#cs-close').onclick = closeModal; $('#cs-share').onclick = () => shareCard(c, $('#cs-out'));
   $('#cs-see').onclick = () => { closeModal(); setSub('cards'); switchView('zukan'); };
   if (!inR) $('#cs-read').onclick = () => { R.readingFromCard(c); $('#cs-read').disabled = true; $('#cs-read').textContent = 'いま読んでいる本に入れました'; };
