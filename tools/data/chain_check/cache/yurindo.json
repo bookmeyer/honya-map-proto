@@ -1,5 +1,5 @@
 {
- "fetchedAt": "2026-11-19T16:38:23.973Z",
+ "fetchedAt": "2026-12-02T16:33:51.249Z",
  "list": [
   {
    "name": "有隣堂 伊勢佐木町本店",
@@ -236,6 +236,13 @@
    "url": "https://www.yurindo.co.jp/store/tokyo-ebisu/",
    "lat": 35.646315927503615,
    "lon": 139.7098385816037
+  },
+  {
+   "name": "有隣堂 アトレ中野店",
+   "address": "東京都中野区中野4-9-26 アトレ中野4F",
+   "url": "https://www.yurindo.co.jp/store/tokyo-nakano/",
+   "lat": 35.70570646427532,
+   "lon": 139.66498883757697
   },
   {
    "name": "有隣堂 アトレ亀戸店",

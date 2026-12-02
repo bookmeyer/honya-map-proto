@@ -1,5 +1,5 @@
 {
- "fetchedAt": "2026-11-19T16:34:49.893Z",
+ "fetchedAt": "2026-12-02T16:30:30.302Z",
  "list": [
   {
    "name": "BOOKOFF 札幌南2条店",
@@ -593,7 +593,7 @@
   {
    "name": "BOOKOFF 盛岡稲荷店",
    "address": "岩手県盛岡市稲荷町1-25",
-   "url": "https://www.bookoff.co.jp/shop/shop10340.html",
+   "url": "https://www.bookoff.co.jp/shop/shop20568.html",
    "tags": [
     "本（書籍・雑誌・コミック）",
     "CD・DVD・ブルーレイ・ゲーム",
@@ -607,7 +607,7 @@
   {
    "name": "BOOKOFF 盛岡厨川店",
    "address": "岩手県盛岡市厨川1-15-50",
-   "url": "https://www.bookoff.co.jp/shop/shop10363.html",
+   "url": "https://www.bookoff.co.jp/shop/shop20569.html",
    "tags": [
     "本（書籍・雑誌・コミック）",
     "CD・DVD・ブルーレイ・ゲーム",
@@ -638,7 +638,7 @@
   {
    "name": "BOOKOFF 一関市役所前店",
    "address": "岩手県一関市銅谷町3-1",
-   "url": "https://www.bookoff.co.jp/shop/shop10446.html",
+   "url": "https://www.bookoff.co.jp/shop/shop20571.html",
    "tags": [
     "本（書籍・雑誌・コミック）",
     "CD・DVD・ブルーレイ・ゲーム",
@@ -710,7 +710,6 @@
     "携帯電話",
     "デジタル家電",
     "ファッション",
-    "着物",
     "スポーツ用品",
     "ブランド品",
     "金・プラチナ・貴金属"
@@ -773,18 +772,29 @@
   {
    "name": "BOOKOFF 石巻蛇田店",
    "address": "宮城県石巻市蛇田下谷地40-1",
-   "url": "https://www.bookoff.co.jp/shop/shop10095.html",
+   "url": "https://www.bookoff.co.jp/shop/shop20566.html",
    "tags": [
     "本（書籍・雑誌・コミック）",
     "CD・DVD・ブルーレイ・ゲーム",
+    "トレカ",
     "おもちゃ",
-    "アニメグッズ"
+    "アニメグッズ",
+    "携帯電話",
+    "デジタル家電",
+    "生活家電",
+    "ファッション",
+    "着物",
+    "スポーツ用品",
+    "ブランド品",
+    "金・プラチナ・貴金属",
+    "食器・雑貨",
+    "ベビー用品"
    ]
   },
   {
    "name": "BOOKOFF PLUS 仙台南バイパス店",
    "address": "宮城県名取市上余田字千刈田231-1",
-   "url": "https://www.bookoff.co.jp/shop/shop10032.html",
+   "url": "https://www.bookoff.co.jp/shop/shop20564.html",
    "tags": [
     "本（書籍・雑誌・コミック）",
     "CD・DVD・ブルーレイ・ゲーム",
@@ -832,15 +842,27 @@
   {
    "name": "BOOKOFF 4号宮城大河原店",
    "address": "宮城県柴田郡大河原町字新南60-6",
-   "url": "https://www.bookoff.co.jp/shop/shop10770.html",
+   "url": "https://www.bookoff.co.jp/shop/shop20576.html",
    "tags": [
     "本（書籍・雑誌・コミック）",
+    "新刊本",
     "CD・DVD・ブルーレイ・ゲーム",
+    "新品ゲーム",
+    "トレカ",
+    "新品トレカ",
     "おもちゃ",
     "アニメグッズ",
     "携帯電話",
     "デジタル家電",
-    "生活家電"
+    "生活家電",
+    "楽器",
+    "ファッション",
+    "着物",
+    "スポーツ用品",
+    "ブランド品",
+    "金・プラチナ・貴金属",
+    "食器・雑貨",
+    "ブックオフオリジナル商品"
    ]
   },
   {
@@ -1197,12 +1219,11 @@
   {
    "name": "BOOKOFF 6号相馬店",
    "address": "福島県相馬市中村字砂子田139-4",
-   "url": "https://www.bookoff.co.jp/shop/shop10581.html",
+   "url": "https://www.bookoff.co.jp/shop/shop20575.html",
    "tags": [
     "本（書籍・雑誌・コミック）",
     "CD・DVD・ブルーレイ・ゲーム",
-    "おもちゃ",
-    "ブックオフオリジナル商品"
+    "おもちゃ"
    ]
   },
   {
@@ -5749,6 +5770,7 @@
     "新刊本",
     "CD・DVD・ブルーレイ・ゲーム",
     "おもちゃ",
+    "一番くじ",
     "アニメグッズ",
     "携帯電話"
    ]
@@ -7129,7 +7151,6 @@
     "ブランド品",
     "金・プラチナ・貴金属",
     "食器・雑貨",
-    "ベビー用品",
     "ブックオフオリジナル商品"
    ]
   },
@@ -7178,8 +7199,7 @@
    "url": "https://www.bookoff.co.jp/shop/shop10148.html",
    "tags": [
     "本（書籍・雑誌・コミック）",
-    "CD・DVD・ブルーレイ・ゲーム",
-    "ブックオフオリジナル商品"
+    "CD・DVD・ブルーレイ・ゲーム"
    ]
   },
   {
@@ -9033,7 +9053,8 @@
     "トレカ",
     "新品トレカ",
     "おもちゃ",
-    "一番くじ"
+    "一番くじ",
+    "携帯電話"
    ]
   },
   {
