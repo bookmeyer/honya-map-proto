@@ -4,12 +4,13 @@
 // 店の情報の報告を送り、運営が直した閉店・名前を受け取る（v0.17.0）
 // 読書と使い方の記録（v0.25.0）：読書の日時・長さ・読んだ場所の種類・移動読書の距離など。本の名前・位置は送らない（queueAct）
 // サーバーに届かないときは、前回読んだ設定で動く。スタンプはいつでも押せる
-import { EVENTS_API, APP_VER, ACT_SINCE, MEET_SINCE, ATTR_SINCE, VIA_SINCE, COUNT_SINCE } from './config.js?v=0.39.6';
-import { $, emit, prefOf, todayISO, on, openedVia, openedViaOS } from './util.js?v=0.39.6';
-import { S, save } from './state.js?v=0.39.6';
-import { isLib, setFixes } from './data.js?v=0.39.6';
+// 特典（v1.1.0・サーバー 1.17.0）：特典の番号・対象の本・言葉・期間だけを受け取る（リンクは受け取らない）。対象かどうかはアプリの中で決め、サーバーには何も送らない（gift.js）
+import { EVENTS_API, APP_VER, ACT_SINCE, MEET_SINCE, ATTR_SINCE, VIA_SINCE, COUNT_SINCE } from './config.js?v=1.1.0';
+import { $, emit, prefOf, todayISO, on, openedVia, openedViaOS } from './util.js?v=1.1.0';
+import { S, save } from './state.js?v=1.1.0';
+import { isLib, setFixes } from './data.js?v=1.1.0';
 
-export const EV = { list: [], permitted: new Set(), cards: new Set(), ok: false, at: 0 };
+export const EV = { list: [], permitted: new Set(), cards: new Set(), gifts: [], ok: false, at: 0 };
 const CACHE_KEY = 'meguri_events_v1';
 const OUTBOX_MAX = 300;
 // 試すときだけ、別のサーバーを指せる（localStorage の meguri_api）
@@ -29,7 +30,19 @@ function apply(j) {
   EV.permitted = new Set(Array.isArray(j.permitted) ? j.permitted : []);
   EV.cards = new Set(Array.isArray(j.cards) ? j.cards.filter((x) => typeof x === 'string' && STORE_ID.test(x)) : []); // 手書きのカードがある店（v0.16.1）
   applyFixes(j.fixes);
+  EV.gifts = cleanGifts(j.gifts);
 }
+// 特典（v1.1.0）：形を確かめてから使う。前のサーバー（1.16 まで）は gifts を返さないので、空のまま
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+function cleanGifts(a) {
+  if (!Array.isArray(a)) return [];
+  return a.filter((g) => g && Number.isInteger(g.id) && g.id > 0 && Array.isArray(g.isbns) && DAY.test(g.from || '')).map((g) => ({
+    id: g.id, isbns: g.isbns.filter((x) => typeof x === 'string' && /^97[89]\d{10}$/.test(x)).slice(0, 100),
+    label: String(g.label || '').slice(0, 20) || '特典を受け取る', note: String(g.note || '').slice(0, 80),
+    from: g.from, to: DAY.test(g.to || '') ? g.to : '', how: g.how === 'scan' ? 'scan' : 'any',
+  })).filter((g) => g.isbns.length);
+}
+export const giftURL = (id) => new URL('go.php?g=' + encodeURIComponent(id), apiBase()).toString(); // 運営のページ。出ている間だけ、本当のリンクへ案内する
 // 運営が報告を確かめて直した閉店・名前（v0.17.0）。形を確かめてから data.js に渡し、変わったときだけ地図を描き直す（main.js の 'fixes'）
 function applyFixes(f) {
   const ok = f && typeof f === 'object';
@@ -278,7 +291,7 @@ async function sendMeets() {
 // 送るのは、本の番号（ISBN）・月・プロフィールの世代と性別だけ。**店の番号・日付・端末の番号はつけない**
 // 店・本・日の記録（meet.php）とは別の入れ物で、カードを作ってから30分〜3時間おいて送る（ふたつを結びつけにくくする）
 // ポリシー 2026-11-20 に同意した人で、設定「出会った本に世代と性別を添える」がオン（はじめはオン）のときだけ
-const isbn13 = (s) => { const d = String(s || '').replace(/[^0-9X]/gi, '').toUpperCase(); if (/^97[89]\d{10}$/.test(d)) return d; if (!/^\d{9}[\dX]$/.test(d)) return ''; const b = '978' + d.slice(0, 9); let n = 0; for (let i = 0; i < 12; i++) n += +b[i] * (i % 2 ? 3 : 1); return b + ((10 - (n % 10)) % 10); };
+export const isbn13 = (s) => { const d = String(s || '').replace(/[^0-9X]/gi, '').toUpperCase(); if (/^97[89]\d{10}$/.test(d)) return d; if (!/^\d{9}[\dX]$/.test(d)) return ''; const b = '978' + d.slice(0, 9); let n = 0; for (let i = 0; i < 12; i++) n += +b[i] * (i % 2 ? 3 : 1); return b + ((10 - (n % 10)) % 10); };
 export const attrOn = () => S.settings.meetAttr !== false;
 export function queueMeetAttr(isbn) {
   const a = (S.profile && S.profile.a) || {}; const gen = /^(10|20|30|40|50|60|70)$/.test(a.gen || '') ? a.gen : ''; const sex = /^[fmxn]$/.test(a.sex || '') ? a.sex : '';

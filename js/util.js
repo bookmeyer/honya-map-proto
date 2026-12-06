@@ -1,5 +1,5 @@
 // 小さな道具
-import { PREFS } from './config.js?v=0.39.6';
+import { PREFS } from './config.js?v=1.1.0';
 
 export const $ = (s, el = document) => el.querySelector(s);
 export const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -13,7 +13,10 @@ export function dist(lat1, lon1, lat2, lon2) { const R = 6371000, t = Math.PI / 
 export function bearing(lat1, lon1, lat2, lon2) { const t = Math.PI / 180; const y = Math.sin((lon2 - lon1) * t) * Math.cos(lat2 * t); const x = Math.cos(lat1 * t) * Math.sin(lat2 * t) - Math.sin(lat1 * t) * Math.cos(lat2 * t) * Math.cos((lon2 - lon1) * t); return ((Math.atan2(y, x) / t) + 360) % 360; }
 export const arrowOf = (b) => ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][Math.round(b / 45) % 8];
 export function hash32(s) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
-export function prefOf(st) { if (st.p) return st.p; let best = null, bd = Infinity; for (const [n, la, lo] of PREFS) { const d = (st.la - la) ** 2 + (st.lo - lo) ** 2; if (d < bd) { bd = d; best = n; } } return best; }
+// 県：住所の頭 → データの県 → 住所（おおよそ）の頭 → いちばん近い県庁（v1.1.0。12/5 流山おおたかの森店が「埼玉県」と出た。前は県がない店を県庁の近さで決めていた）
+export const prefHead = (t) => { t = String(t || '').trim(); if (!t) return ''; for (const [n] of PREFS) if (t.startsWith(n)) return n; return ''; };
+export const hasPref = (t) => { t = String(t || ''); return PREFS.some(([n]) => t.includes(n)); }; // 住所のどこかに県の名前があるか（郵便番号から始まる住所もある・v1.1.0）
+export function prefOf(st) { const h = prefHead(st.a); if (h) return h; if (st.p) return st.p; const h2 = prefHead(st.aa); if (h2) return h2; let best = null, bd = Infinity; for (const [n, la, lo] of PREFS) { const d = (st.la - la) ** 2 + (st.lo - lo) ** 2; if (d < bd) { bd = d; best = n; } } return best; }
 export function weekKey(d = new Date()) { const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = x.getUTCDay() || 7; x.setUTCDate(x.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(x.getUTCFullYear(), 0, 1)); return `${x.getUTCFullYear()}-W${String(Math.ceil(((x - y0) / 86400000 + 1) / 7)).padStart(2, '0')}`; }
 export function weekStartISO(d = new Date()) { const x = new Date(d); const day = x.getDay() || 7; x.setDate(x.getDate() - day + 1); return todayISO(x); }
 export const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;

@@ -1,16 +1,16 @@
 // ちかく（view-radar）：近い店・書店員さんの1冊・行きたい店・ピンの色の見方
-import { RANGE_M, TRIAL_ON, MAP_CREDIT } from './config.js?v=0.39.6';
-import { $, esc, fmtDist, arrowOf, bearing, icon, $$, dist, prefOf, stars } from './util.js?v=0.39.6';
-import { hasPos, POS } from './position.js?v=0.39.6';
-import { STORES, bookTitle, pickOpen, isFeat, rarityOf } from './data.js?v=0.39.6';
-import * as MAP from './map.js?v=0.39.6';
-import * as G from './game.js?v=0.39.6';
-import * as J from './journey.js?v=0.39.6';
-import { dirLink, stopLinks, switchView, emptyBox } from './ui.js?v=0.39.6';
-import { openSheet, locate, setTrialUI, warp, NEAR, startAdd } from './map_ui.js?v=0.39.6';
-import { hasCard, liveEvents, narrow } from './events.js?v=0.39.6';
-import { S } from './state.js?v=0.39.6';
-import { GENRES, picUrl, postAge } from './shops.js?v=0.39.6';
+import { RANGE_M, TRIAL_ON, MAP_CREDIT } from './config.js?v=1.1.0';
+import { $, esc, fmtDist, arrowOf, bearing, icon, $$, dist, prefOf, stars } from './util.js?v=1.1.0';
+import { hasPos, POS } from './position.js?v=1.1.0';
+import { STORES, bookTitle, pickOpen, isFeat, rarityOf } from './data.js?v=1.1.0';
+import * as MAP from './map.js?v=1.1.0';
+import * as G from './game.js?v=1.1.0';
+import * as J from './journey.js?v=1.1.0';
+import { dirLink, stopLinks, switchView, emptyBox } from './ui.js?v=1.1.0';
+import { openSheet, locate, setTrialUI, warp, NEAR, startAdd } from './map_ui.js?v=1.1.0';
+import { hasCard, liveEvents, narrow } from './events.js?v=1.1.0';
+import { S } from './state.js?v=1.1.0';
+import { GENRES, picUrl, postAge } from './shops.js?v=1.1.0';
 
 // ---------- ちかく：行きたい店（近い順） ----------
 export function renderRadarWants() {

@@ -59,6 +59,7 @@ const approxPath = require('path').join(__dirname, 'data', 'approx_addr.json');
 const approx = fs.existsSync(approxPath) ? JSON.parse(fs.readFileSync(approxPath, 'utf8')) : {};
 let approxN = 0; for (const r of out) { const x = approx[r.i]; if (!r.a && x && x.aa) { r.aa = x.aa; if (!r.p && x.p) r.p = x.p; approxN++; } }
 console.log('住所の目安：', approxN);
+console.log('県を住所にそろえた：', require('./pref_fix.js').fixPrefs(out)); // v1.1.0（12/5 流山おおたかの森店が「埼玉県」と出た）
 out.sort((a, b) => a.la - b.la);
 // 秘境度：半径5kmにある他の本屋の数（k）。少ないほど珍しい印になる
 const R = 6371000, T = Math.PI / 180;

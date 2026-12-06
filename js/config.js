@@ -1,6 +1,6 @@
 // 設定値（数字はここだけで変える）
 
-export const APP_VER = '0.39.6';
+export const APP_VER = '1.1.0';
 export const STORAGE_KEY = 'honya_map_v3';
 // アプリのストア（2026-12-01 公開。iPhone＝App Store の番号 6838997448・Android＝com.tsunagubooks.meguri）。ブラウザ版からアプリへの引っ越しの案内で使う（v0.39.2）
 export const STORE_IOS = 'https://apps.apple.com/jp/app/id6838997448';

@@ -1,10 +1,10 @@
 // 称号の一覧と、もらい方（v0.33.2）
 // 11/21 ぶっくまさん「称号の意味やどんな種類があるのかわからないという声がありました」
 // めぐり帳の「称号「○○」」と、称号の並びの「称号の一覧」から開く。種類ごとに、もらったもの・まだのもの（あといくつ）を全部見せる
-import { esc, APPX_READ } from './util.js?v=0.39.6';
-import { S } from './state.js?v=0.39.6';
-import * as G from './game.js?v=0.39.6';
-import { openModal, closeModal } from './ui.js?v=0.39.6';
+import { esc, APPX_READ } from './util.js?v=1.1.0';
+import { S } from './state.js?v=1.1.0';
+import * as G from './game.js?v=1.1.0';
+import { openModal, closeModal } from './ui.js?v=1.1.0';
 
 // 種類（kind）ごとのまとまり。unit：「あと○○」の単位
 const GROUPS = [

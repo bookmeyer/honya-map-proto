@@ -149,7 +149,9 @@ textarea{min-height:76px;resize:vertical}
 .status-card{padding:12px 14px;border-radius:var(--r-m);background:var(--card);border:2px solid var(--edge);margin:8px 0;font-size:14px}
 .status-card.shu{background:var(--shu-soft)} .status-card.sumi{background:var(--paper-2)} .status-card.gold{background:var(--gold-soft)}
 .note{font-size:13px;color:var(--ink-2);background:var(--paper-2);border-radius:var(--r-m);padding:8px 12px;margin:8px 0;border:1.5px dashed var(--line-2)}
-
+/* 特典を受け取るボタン（v1.1.0）：静かに。赤・点滅・動きは使わない */
+.gift-box{background:var(--paper-2);border:1.5px solid var(--line-2);border-radius:var(--r-m);padding:10px 12px;margin:10px 0}
+.gift-box p{margin:0 0 8px;font-size:13px;color:var(--ink-2);line-height:1.6}
 /* ---- 札・星 ---- */
 .badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--card);color:var(--ink);border:2px solid var(--edge);margin:0 6px 6px 0;line-height:1.4}
 .badge.shu{background:var(--shu);color:var(--on-color)} .badge.sumi{background:var(--ink);color:var(--paper);border-color:var(--ink)} .badge.gold{background:var(--gold);color:var(--on-color)} .badge.ao{background:var(--sora);color:var(--on-color)} .badge.feat{background:var(--murasaki);color:var(--on-color)} .badge.trial{background:transparent;border:2px dashed var(--ink-3);color:var(--ink-2)} .badge.lib{background:var(--sora);color:var(--on-color)}

@@ -46,6 +46,7 @@ const approxPath = require('path').join(__dirname, 'data', 'approx_addr.json');
 const approx = fs.existsSync(approxPath) ? JSON.parse(fs.readFileSync(approxPath, 'utf8')) : {};
 let approxN = 0; for (const r of keep) { const x = approx[r.i]; if (!r.a && x && x.aa) { r.aa = x.aa; if (!r.p && x.p) r.p = x.p; approxN++; } }
 console.log('住所の目安：', approxN);
+console.log('県を住所にそろえた：', require('./pref_fix.js').fixPrefs(keep)); // v1.1.0（12/5 流山おおたかの森店が「埼玉県」と出た）
 fs.writeFileSync(outFile, JSON.stringify(keep));
 console.log('libraries:', keep.length, ' 外した（大学・学校など）:', ng, ' 名前や位置なし:', dropped, ' 重なり:', out.length - keep.length, ' 上書き 名前', renamed, '閉館', closedN);
 console.log('秘境（周り5kmに図書館なし）:', keep.filter((r) => r.k === 0).length, ' 住所あり:', keep.filter((r) => r.a).length);

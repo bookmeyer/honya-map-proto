@@ -1,7 +1,7 @@
 // 本屋・図書館・ラリーのデータ。スタンプ（その店だけの絵柄）の見た目もここ
-import { DEMO_STORE } from './config.js?v=0.39.6';
-import { sleep, $, weekKey, prefOf, hash32, esc, todayISO, dist, NATIVE } from './util.js?v=0.39.6';
-import { S } from './state.js?v=0.39.6';
+import { DEMO_STORE } from './config.js?v=1.1.0';
+import { sleep, $, weekKey, prefOf, hash32, esc, todayISO, dist, NATIVE } from './util.js?v=1.1.0';
+import { S } from './state.js?v=1.1.0';
 
 export let STORES = [];
 export let RALLIES = [];
