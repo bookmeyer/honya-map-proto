@@ -21,7 +21,7 @@ import { diaryHTML, diaryTeaser, openDiary, pickDayDiary } from './diary.js?v=1.
 import { renderCardBox } from './readcard.js?v=1.2.0'; // 読書カード（v0.39.0）
 import { renderShopTab } from './myshop_ui.js?v=1.2.0'; // 自分の本屋（v0.39.0）
 import { monthLineHTML, bindMonthLine, monthButtonHTML, openMonthCard, renderPrefMap } from './cards_ui.js?v=1.2.0'; // 月のふり返り・日本地図のカード（v1.2.0）
-import { prepCode, askHide, hidden } from './sharekit.js?v=1.2.0'; // シェアの前に合言葉を用意（v1.2.0）
+import { prepCode, askHide, hidden, openCard as openShareCard } from './sharekit.js?v=1.2.0'; // シェアの前に合言葉を用意（v1.2.0）
 import { openInvite, canSend as invOK, boostInfo } from './invite.js?v=1.2.0'; // 友だちを誘う（v1.2.0）
 
 // ---------- 今日の物語 ----------
@@ -31,12 +31,17 @@ function chapterHTML(ch, today = false) {
   const stats = [`${icon('book')}この日 +${ch.earned}ページ`, walked ? `歩いて${ch.pages}ページ・${ch.km}km` : '', walked ? `歩数の目安 ${J.stepsOf(ch.m).toLocaleString()}歩` : '', ch.nStores ? `訪ねた場所 ${ch.nStores}か所` : '', ch.nCards ? `出会った本 ${ch.nCards}冊` : '', ch.nRead ? `読書 ${ch.nRead}回${ch.nMove ? `（移動読書 ${ch.nMove}回）` : ''}${ch.readMin ? `・${fmtMin(ch.readMin)}` : ''}` : '', ch.v >= 1000 ? `乗り物 ${J.kmOf(ch.v)}km` : ''].filter(Boolean);
   return `<div class="story"><div class="ch-sub">本めぐり　${S.settings.handle ? esc(S.settings.handle) + 'の物語' : 'その日の物語'}</div><div class="ch-title">${esc(ch.title)}</div><div class="story-body">${body}${APPX && ch.removed && ch.removed.length ? `<p class="ln-rm"><button type="button" class="linkish" data-rm="${esc(ch.date)}">消した行（${ch.removed.length}）</button></p>` : ''}</div><div class="story-stats">${stats.map((s) => `<span>${s}</span>`).join('')}</div>${APPX ? diaryHTML(ch.date) : today ? diaryTeaser() : ''}</div>`; // 日記はアプリ版だけ
 }
-// 日記がある日は、画像に入れるかを選ぶ（はじめは入れない。v0.39.0）
-function shareChapter(date) { askHide(() => shareChapterNow(date)); } /* 「お店の名前を隠す」を効かせる（はじめての人は先に選ぶ・12/12） */
-function shareChapterNow(date) { const ch = J.chapter(date); if (!ch.diary) { doShareChapter(date, false); return; }
-  openModal(`<h2>この日の物語をシェア</h2><p class="hint">画像にする前に、えらんでください。</p><label class="chk"><input type="checkbox" id="sc-dy"> 「この日のこと」（日記）も画像に入れる</label><p class="muted small">入れないときは、日記は画像に出ません。</p><div class="actions"><button class="btn primary" id="sc-go">画像にする</button><button class="btn ghost" id="sc-no">やめる</button></div>`);
-  $('#sc-no').onclick = closeModal; $('#sc-go').onclick = () => { const on = $('#sc-dy').checked; closeModal(); doShareChapter(date, on); }; }
-async function doShareChapter(date, withDiary) { try { await prepCode(); const ch0 = J.chapter(date), ch = hidden() ? J.maskedChapter(ch0) : ch0; /* 隠すときは店の名前を「A書店」「B図書館」に（12/12 ぶっくまさん） */ const blob = await storyImage(ch, S.settings.avatar, S.settings.handle, { diary: withDiary ? ch.diary : '' }); countShare('story'); /* シェアのボタンが押された回数（v1.2.0。12/12 見直しで、ここだけ数えていなかったのを足した） */ const r = await shareBlob(blob, `story-${date}.png`, ch.title, `${ch.title}　+${ch.earned}ページ・${ch.nStores}か所 #本めぐり` + tailText()); if (r !== 'cancel') { G.noteShare('story', '', r); toast(r === 'saved' ? '画像を保存しました' : 'シェアしました', 'ok'); renderStory(); } } catch (e) { toast('画像にできませんでした', 'warn'); } }
+// ほかのカードと同じ「保存・シェア」の画面で（画像を見ながら「お店の名前を隠す」「合言葉とリンクを入れる」を選べる。隠すと「A書店」「B図書館」・12/12 ぶっくまさん「選べますか」）
+// 日記がある日は、画像に入れるかも選ぶ（はじめは入れない。v0.39.0）
+function shareChapter(date) {
+  const ch0 = J.chapter(date); let dy = false;
+  openShareCard({ kind: 'story', title: ch0.title, filename: `story-${date}.png`,
+    make: () => { const ch = hidden() ? J.maskedChapter(ch0) : ch0; return storyImage(ch, S.settings.avatar, S.settings.handle, { diary: dy ? ch.diary : '' }); },
+    text: () => `${ch0.title}　+${ch0.earned}ページ・${ch0.nStores}か所 #本めぐり`,
+    extraHTML: ch0.diary ? '<label class="chk"><input type="checkbox" id="sc-dy"> 「この日のこと」（日記）も画像に入れる</label>' : '',
+    bindExtra: (root, draw) => { const c = root.querySelector('#sc-dy'); if (c) c.onchange = () => { dy = c.checked; draw(); }; },
+    onClose: () => renderStory() });
+}
 let wishJust = false; // 「ほしい」を押した直後だけ「送りました」を出す。開き直したあとは枠ごと出さない（11/27 ぶっくまさん「直後はいりますが、リロード後はいらないです」）
 export function renderStory() {
   const box = $('#story-today'), list = $('#chapters'); if (!box) return;

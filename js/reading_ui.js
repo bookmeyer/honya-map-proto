@@ -255,14 +255,10 @@ export function openTabi(id, { just = null } = {}) {
   if ($('#tb-map')) $('#tb-map').onclick = () => { closeModal(); emit('fit-reads', t.pts); };
 }
 // シェアの1枚：地図は入れない（場所は端末の中だけ）。文は「『○○』を読み終えた。○○書店で出会って12日、移動読書5回 #本めぐり」
-// 「お店の名前を隠す」を効かせる（はじめての人は先に選ぶ。隠すと「ある本屋さん」・12/12 ぶっくまさん「きかせます」）
-function shareTabi(t, st) { SK.askHide(() => shareTabiNow(t, st)); }
-async function shareTabiNow(t, st) {
-  try {
-    await SK.prepCode(); const b = t.b, hide = SK.hidden(), sn = b.sn ? (hide ? SK.someName(st) : b.sn) : ''; const blob = await tabiImage(t, st, { hide, sn });
-    const text = `『${b.title}』を${b.done ? '読み終えた' : '読んでいる'}。${sn ? `${sn}で出会って${t.days > 0 ? `${t.days}日` : 'その日'}、` : ''}${t.move ? `移動読書${t.move}回` : `読書${t.n}回`} #本めぐり` + tailText();
-    countShare('tabi'); /* シェアのボタンが押された回数（v1.2.0。12/12 見直しで、ここだけ数えていなかったのを足した） */
-    const r = await shareBlob(blob, `tabi-${b.id}.png`, `${b.title}　1冊の旅`, text);
-    if (r !== 'cancel') { noteShare('tabi', b.s || '', r); queueAct({ k: 'tabi', sub: 'share', id: 'u' + Date.now() }); toast(r === 'saved' ? '画像を保存しました' : 'シェアしました', 'ok'); }
-  } catch (e) { const o = $('#tb-out'); if (o) o.innerHTML = '<p class="muted small">画像にできませんでした。</p>'; }
+// ほかのカードと同じ「保存・シェア」の画面で（画像を見ながら「お店の名前を隠す」「合言葉とリンクを入れる」を選べる。隠すと「ある本屋さん」・12/12 ぶっくまさん「選べますか」）
+function shareTabi(t, st) {
+  const b = t.b; const sn = () => (b.sn ? (SK.hidden() ? SK.someName(st) : b.sn) : '');
+  SK.openCard({ kind: 'tabi', title: '1冊の旅', filename: `tabi-${b.id}.png`, sid: b.s || '', make: () => tabiImage(t, st, { hide: SK.hidden(), sn: sn() }),
+    text: () => `『${b.title}』を${b.done ? '読み終えた' : '読んでいる'}。${sn() ? `${sn()}で出会って${t.days > 0 ? `${t.days}日` : 'その日'}、` : ''}${t.move ? `移動読書${t.move}回` : `読書${t.n}回`} #本めぐり`,
+    onShared: () => queueAct({ k: 'tabi', sub: 'share', id: 'u' + Date.now() }) });
 }

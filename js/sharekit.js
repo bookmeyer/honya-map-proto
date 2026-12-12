@@ -84,7 +84,7 @@ export function bindRow(root, { kind, text, card = null }) {
 
 // ---------- カード（画像）の保存・シェアの画面 ----------
 // make()：画像（Blob）を作る。text()：文面。extraHTML／bindExtra：カードごとの切りかえ（月のふり返りの「いちばん通った店」など）
-export function openCard({ kind, title, make, text, filename, store = true, extraHTML = '', bindExtra = null, onClose = null }) {
+export function openCard({ kind, title, make, text, filename, store = true, extraHTML = '', bindExtra = null, onClose = null, sid = '', onShared = null }) { // sid：記録に残す店の番号・onShared(r)：シェア・保存のあと（1冊の旅の回数など）
   askHide(async () => {
     openModal(`<h2>${esc(title)}</h2><div class="card-prev"><div class="muted small">画像を作っています…</div></div>${extraHTML}<div class="cs-sw">${togglesHTML({ store })}</div>
       <div class="share-text muted small"></div>
@@ -101,8 +101,8 @@ export function openCard({ kind, title, make, text, filename, store = true, extr
     const ready = async () => { if (!blob) await draw(); return blob; };
     const close = () => { if (url) URL.revokeObjectURL(url); closeModal(); if (onClose) onClose(); };
     $('#cs-close').onclick = close;
-    $('#cs-share').onclick = async () => { const b = await ready(); if (!b) return; INV.countShare(kind); const r = await shareBlob(b, filename, title, withTail(text())); if (r !== 'cancel') { G.noteShare(kind, '', r); toast(r === 'saved' ? '画像を保存しました' : 'シェアしました', 'ok'); } };
-    $('#cs-save').onclick = async () => { const b = await ready(); if (!b) return; INV.countShare(kind); const r = await shareBlob(b, filename, title, ''); if (r !== 'cancel') { G.noteShare(kind, '', r); toast(r === 'saved' ? '画像を保存しました' : '保存・送る画面を開きました', 'ok'); } };
+    $('#cs-share').onclick = async () => { const b = await ready(); if (!b) return; INV.countShare(kind); const r = await shareBlob(b, filename, title, withTail(text())); if (r !== 'cancel') { G.noteShare(kind, sid, r); if (onShared) onShared(r); toast(r === 'saved' ? '画像を保存しました' : 'シェアしました', 'ok'); } };
+    $('#cs-save').onclick = async () => { const b = await ready(); if (!b) return; INV.countShare(kind); const r = await shareBlob(b, filename, title, ''); if (r !== 'cancel') { G.noteShare(kind, sid, r); if (onShared) onShared(r); toast(r === 'saved' ? '画像を保存しました' : '保存・送る画面を開きました', 'ok'); } };
     $('#cs-copy').onclick = () => copyText(withTail(text()), kind);
     bindToggles(root.querySelector('.cs-sw'), () => draw()); // 名前を隠す・合言葉（画像にも入る。v1.2.0）のどちらでも描き直す（文面も draw の中で）
     if (bindExtra) bindExtra(root, draw);
