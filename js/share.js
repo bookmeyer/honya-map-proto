@@ -41,20 +41,21 @@ export function invFooter(g, W, H, { base, mx, logo, small, psmall = small, tags
   g.textAlign = 'left';
 }
 /* 名前を隠すときの絵「スタンプ帳」（v1.2.0・12/12 ぶっくまさん）。名前を隠したシェアは「お店の紹介」ではなく「自分の旅の記録」なので、主役は自分のスタンプ帳1つ。店がわかるもの（地図・店名・県・店の写真）は入れない。今日のスタンプは大きく赤い丸で囲み、この先の空きマスも見せる。前の案（作りものの町の地図・点線とピン・帯の文字）は「なんか違う」でやめた */
-async function hiddenSheet(g, W, AH, st, reg, ink, opts) {
+async function sheetArt(g, W, AH, st, reg, ink, opts) {
   const X = 60, Y = 60, S2 = W - 120, HB = 124, COLS = 6;
   g.save(); rrect(g, X, Y, S2, AH, 36); g.clip();
   g.fillStyle = '#FFFFFF'; g.fillRect(X, Y, S2, AH);
   g.fillStyle = '#FFD447'; g.fillRect(X, Y, S2, HB); g.fillStyle = INK; g.fillRect(X, Y + HB - 4, S2, 4);
   const order = Object.keys(S.stamps).sort((a, b) => String((S.stamps[a] || {}).d || '').localeCompare(String((S.stamps[b] || {}).d || '')) || (a === st.i ? 1 : 0) - (b === st.i ? 1 : 0));
-  if (!order.includes(st.i)) order.push(st.i);
-  const n = order.length, pos = order.indexOf(st.i) + 1;
+  if (st && !order.includes(st.i)) order.push(st.i);
+  const n = order.length, pos = st ? order.indexOf(st.i) + 1 : 0; /* st が無い（まだ1つも無い）ときは、空きマスだけ */
   g.textBaseline = 'alphabetic'; g.fillStyle = INK; g.textAlign = 'left'; g.font = `40px ${DISP}`; g.fillText('スタンプ帳', X + 40, Y + 80);
-  g.textAlign = 'right'; g.font = `bold 34px ${BODY}`; g.fillText('個目', X + S2 - 40, Y + 84); const w2 = g.measureText('個目').width;
-  g.font = `${n >= 100 ? 70 : 80}px ${DISP}`; g.fillText(String(n), X + S2 - 48 - w2, Y + 92);
+  const SUF = opts.book ? '個' : '個目'; g.textAlign = 'right'; g.font = `bold 34px ${BODY}`; g.fillText(SUF, X + S2 - 40, Y + 84); const w2 = g.measureText(SUF).width;
+  g.font = `${n >= 100 ? 70 : 80}px ${DISP}`; g.fillText(String(n), X + S2 - 48 - w2, Y + 92); const numL = X + S2 - 48 - w2 - g.measureText(String(n)).width;
+  if (!opts.book && (opts.regular || reg.rank >= 2)) { const rt = `常連度：${reg.name}　来店 ${reg.days}日`, L = X + 40 + 230; let fs = 26; g.font = `${fs}px ${DISP}`; while (fs > 18 && g.measureText(rt).width + 40 > numL - 20 - L) { fs -= 2; g.font = `${fs}px ${DISP}`; } const rw = g.measureText(rt).width + 40; g.fillStyle = ink.main === '#FFD447' ? '#FFFFFF' : ink.main; rrect(g, L, Y + 35, rw, 52, 26); g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke(); g.fillStyle = ink.main === '#2F9BFF' || ink.main === '#A86CFF' ? '#FFFFFF' : INK; g.textAlign = 'left'; g.fillText(rt, L + 20, Y + 70); } /* 常連度の帯は見出しの中に（絵の右上だと「〇個目」と重なる） */
   const cell = Math.floor((S2 - 100) / COLS), rows = Math.max(3, Math.min(5, Math.floor((AH - HB - 40) / cell))), slots = rows * COLS;
   let last = Math.max(slots, Math.ceil((n + 1) / COLS) * COLS), first = last - slots + 1;
-  if (pos < first) { first = Math.floor((pos - 1) / COLS) * COLS + 1; last = first + slots - 1; } /* あとから前のスタンプをシェアしたとき：そのスタンプの行から見せる */
+  if (pos && pos < first) { first = Math.floor((pos - 1) / COLS) * COLS + 1; last = first + slots - 1; } /* あとから前のスタンプをシェアしたとき：そのスタンプの行から見せる */
   const gx = X + (S2 - cell * COLS) / 2, gy = Y + HB + Math.max(18, (AH - HB - rows * cell) / 2);
   const at = (k) => [gx + ((k - first) % COLS) * cell + cell / 2, gy + Math.floor((k - first) / COLS) * cell + cell / 2];
   for (let k = first; k <= last; k++) {
@@ -63,8 +64,8 @@ async function hiddenSheet(g, W, AH, st, reg, ink, opts) {
     if (id) { const s2 = BYID.get(id); if (!s2) continue; try { const sz = Math.round(cell * 0.82); const im = await stampPic(s2, sz, Object.assign({ rank: regularInfo(s2.i).rank }, HIDE)); g.save(); g.translate(cx, cy); g.rotate((((k * 37) % 7) - 3) * 0.025); g.drawImage(im, -sz / 2, -sz / 2, sz, sz); g.restore(); } catch (e) {} }
     else { g.save(); g.setLineDash([9, 9]); g.strokeStyle = '#D8CDB8'; g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, cell * 0.36, 0, Math.PI * 2); g.stroke(); g.restore(); g.fillStyle = '#CDBFA6'; g.textAlign = 'center'; g.font = `30px ${DISP}`; g.fillText(String(k), cx, cy + 11); }
   }
-  { const [cx, cy] = at(pos), sz = Math.round(cell * 1.28);
-    try { const im = await stampPic(st, sz, { rank: reg.rank, ev: opts.ev || null, photo: '', nolabel: 1 }); g.save(); g.translate(cx, cy); g.rotate(-0.08); g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 22; g.shadowOffsetY = 6; g.drawImage(im, -sz / 2, -sz / 2, sz, sz); g.restore(); } catch (e) {}
+  if (pos) { const [cx, cy] = at(pos), sz = Math.round(cell * 1.28);
+    try { const im = await stampPic(st, sz, opts.hide ? { rank: reg.rank, ev: opts.ev || null, photo: '', nolabel: 1 } : { rank: reg.rank, ev: opts.ev || null }); g.save(); g.translate(cx, cy); g.rotate(-0.08); g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 22; g.shadowOffsetY = 6; g.drawImage(im, -sz / 2, -sz / 2, sz, sz); g.restore(); } catch (e) {}
     g.save(); g.strokeStyle = SHU; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.ellipse(cx, cy + 2, sz * 0.56, sz * 0.53, -0.2, 0.15, Math.PI * 2 - 0.05); g.stroke(); g.restore();
     const d = String((S.stamps[st.i] || {}).d || todayISO()), tag = d === todayISO() ? '今日' : `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
     g.font = `bold 28px ${BODY}`; const tw = g.measureText(tag).width + 30, tx = Math.min(X + S2 - tw - 12, cx + sz * 0.22), ty = Math.max(Y + HB + 8, cy - sz * 0.62);
@@ -80,14 +81,15 @@ export async function stampImage(st, opts = {}) {
   // 店名が2行になるときは、絵を少し低くして、下の行（合言葉の札）と重ならないように（v1.2.0）
   g.font = `54px ${DISP}`; const lines = wrap(g, opts.hide ? (st.t === 'l' ? '今日の図書館' : '今日の本屋さん') : st.n, W - 120).slice(0, 2);
   const AH = W - 120 - Math.max(0, lines.length * 62 + 60 + W + 44 - (invCode() ? 1206 : 1240)), TY = 60 + AH + 104;
-  let mapDrawn = false; const mc = opts.hide ? null : await snapshotAt(st.lo, st.la);
+  const sheet = !!(opts.hide || opts.sheet); /* スタンプ帳の形（名前を隠すときは、いつもこれ。名前を出してスタンプ帳にもできる・12/12） */
+  let mapDrawn = false; const mc = sheet ? null : await snapshotAt(st.lo, st.la);
   if (mc) { try { const side = Math.min(mc.width, mc.height), sh = side * AH / (W - 120); g.save(); rrect(g, 60, 60, W - 120, AH, 36); g.clip(); g.drawImage(mc, (mc.width - side) / 2, (mc.height - sh) / 2, side, sh, 60, 60, W - 120, AH); g.restore(); mapDrawn = true; } catch (e) { mapDrawn = false; } }
-  if (!mapDrawn && opts.hide) await hiddenSheet(g, W, AH, st, reg, ink, opts); // 名前を隠すとき：地図の代わりにスタンプ帳（12/12）
+  if (!mapDrawn && sheet) await sheetArt(g, W, AH, st, reg, ink, opts); // スタンプ帳の形：地図の代わりに（12/12）
   else if (!mapDrawn) { g.fillStyle = '#FBEFD6'; rrect(g, 60, 60, W - 120, AH, 36); g.fill(); }
   g.strokeStyle = LINE; g.lineWidth = 4; rrect(g, 60, 60, W - 120, AH, 36); g.stroke();
-  if (!opts.hide) { try { const im = await stampPic(st, 380, { rank: reg.rank, ev: opts.ev || null }); g.save(); g.translate(W - 60 - 200, 60 + AH - 200); g.rotate(-0.1); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 28; g.shadowOffsetY = 8; g.drawImage(im, -190, -190, 380, 380); g.restore(); } catch (e) {} }
+  if (!sheet) { try { const im = await stampPic(st, 380, { rank: reg.rank, ev: opts.ev || null }); g.save(); g.translate(W - 60 - 200, 60 + AH - 200); g.rotate(-0.1); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 28; g.shadowOffsetY = 8; g.drawImage(im, -190, -190, 380, 380); g.restore(); } catch (e) {} }
   // 常連度の帯：絵の右上に重ねる（前は下の字の並びに入れていて、2行の店名のときに下の行と重なっていた）
-  if (opts.regular || reg.rank >= 2) { g.font = `28px ${DISP}`; const rt = `常連度：${reg.name}　来店 ${reg.days}日`, rw = g.measureText(rt).width + 48, rx = W - 60 - 24 - rw; g.fillStyle = ink.main; rrect(g, rx, 84, rw, 54, 27); g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke(); g.fillStyle = ink.main === '#2F9BFF' || ink.main === '#A86CFF' ? '#FFFFFF' : INK; g.textAlign = 'left'; g.fillText(rt, rx + 24, 121); }
+  if (!sheet && (opts.regular || reg.rank >= 2)) { g.font = `28px ${DISP}`; const rt = `常連度：${reg.name}　来店 ${reg.days}日`, rw = g.measureText(rt).width + 48, rx = W - 60 - 24 - rw; g.fillStyle = ink.main; rrect(g, rx, 84, rw, 54, 27); g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke(); g.fillStyle = ink.main === '#2F9BFF' || ink.main === '#A86CFF' ? '#FFFFFF' : INK; g.textAlign = 'left'; g.fillText(rt, rx + 24, 121); }
   g.fillStyle = INK; g.textAlign = 'left'; g.font = `54px ${DISP}`;
   lines.forEach((l, i) => g.fillText(l, 60, TY + i * 62));
   let y = TY + lines.length * 62 + 14;
@@ -138,18 +140,23 @@ export async function cardImage(c, opts = {}) {
   return await new Promise((res) => cv.toBlob(res, 'image/png'));
 }
 // プレイヤーカード
-export async function profileImage({ level, title, st, topStamps, avatar, handle }) {
-  const W = 1080, H = 1080, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
-  g.fillStyle = PAPER; g.fillRect(0, 0, W, H); g.strokeStyle = LINE; g.lineWidth = 6; rrect(g, 40, 40, W - 80, H - 80, 40); g.stroke();
-  if (avatar) { try { const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = avatar; }); g.save(); g.beginPath(); g.arc(W - 180, 190, 96, 0, Math.PI * 2); g.clip(); g.drawImage(im, W - 276, 94, 192, 192); g.restore(); g.lineWidth = 10; g.strokeStyle = '#fff'; g.beginPath(); g.arc(W - 180, 190, 98, 0, Math.PI * 2); g.stroke(); g.lineWidth = 6; g.strokeStyle = SHU; g.beginPath(); g.arc(W - 180, 190, 104, 0, Math.PI * 2); g.stroke(); } catch (e) {} }
-  g.fillStyle = SHU; g.font = `110px ${DISP}`; g.textAlign = 'left'; g.fillText(`第${level}巻`, 80, 190);
-  g.fillStyle = INK; g.font = `46px ${DISP}`; g.fillText(handle || title || '本屋あるき見習い', 80, 262);
-  if (handle) { g.fillStyle = INK2; g.font = `28px ${BODY}`; g.fillText(`称号「${title || '本屋あるき見習い'}」`, 80, 306); }
-  const rows = [['スタンプ', st.stamps], ['行きつけ', st.regulars || 0], ['カード', st.cards], ['県', st.prefs]];
-  rows.forEach(([l, n], i) => { const x = 80 + i * 240; g.fillStyle = '#FFF3C2'; rrect(g, x, 340, 210, 140, 24); g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke(); g.fillStyle = SHU; g.font = `64px ${DISP}`; g.textAlign = 'center'; g.fillText(String(n), x + 105, 425); g.fillStyle = INK2; g.font = `26px ${BODY}`; g.fillText(l, x + 105, 465); });
-  let x = 80; for (const s of topStamps.slice(0, 4)) { try { const im = await stampPic(s, 220, { rank: regularInfo(s.i).rank }); g.drawImage(im, x, 520, 220, 220); } catch (e) {} x += 240; }
-  g.textAlign = 'left'; g.fillStyle = INK2; g.font = `28px ${BODY}`; g.fillText(`${todayISO()} 時点`, 80, 810);
-  footer(g, W, H); // v0.29.1：ここに無い opts を読んでいて、いつも「画像にできませんでした」になっていた（v0.23.0 から。11/20 ぶっくまさん）
+// めぐり帳のシェア：スタンプ帳（12/12 ぶっくまさん「名前だしつつ、スタンプ帳をシェアしたい人もいそう」→ 案B。前の「巻・称号・数字・めずらしいスタンプ4つ」のカードの代わり。巻・称号・数字は下の字に入れる）
+// いちばん新しいスタンプを大きく赤丸で。名前を隠す設定なら、そのスタンプにも名前を付けない（ほかのスタンプは小さいので、いつも名前なし）
+export async function bookImage({ level, title, stats, avatar, handle, hide }) {
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
+  const ids = Object.keys(S.stamps).filter((id) => BYID.has(id)).sort((a, b) => String((S.stamps[a] || {}).d || '').localeCompare(String((S.stamps[b] || {}).d || '')));
+  const nw = ids.length ? BYID.get(ids[ids.length - 1]) : null;
+  const AH = W - 120 - Math.max(0, 62 + 60 + W + 44 - (invCode() ? 1206 : 1240)), TY = 60 + AH + 104;
+  await sheetArt(g, W, AH, nw, nw ? regularInfo(nw.i) : null, nw ? stampInk(nw) : null, { hide, book: true });
+  g.strokeStyle = LINE; g.lineWidth = 4; rrect(g, 60, 60, W - 120, AH, 36); g.stroke();
+  let tw = W - 120;
+  if (avatar) { try { const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = avatar; }); const r = 58, cx = W - 60 - r, cy = TY + 22; g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip(); g.drawImage(im, cx - r, cy - r, r * 2, r * 2); g.restore(); g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke(); tw -= r * 2 + 24; } catch (e) {} }
+  g.fillStyle = INK; g.textAlign = 'left'; g.font = `54px ${DISP}`; g.fillText(wrap(g, handle || title || '本屋あるき見習い', tw)[0], 60, TY);
+  let y = TY + 62 + 14;
+  g.font = `30px ${BODY}`; g.fillStyle = INK2; g.fillText(`第${level}巻${handle && title ? `　称号「${title}」` : ''}`, 60, y); y += 46;
+  g.fillText(`スタンプ ${stats.stamps}個　行きつけ ${stats.regulars || 0}　カード ${stats.cards}枚　${stats.prefs}県`, 60, y);
+  footer(g, W, H, '#本めぐり');
   return await new Promise((res) => cv.toBlob(res, 'image/png'));
 }
 export async function shareBlob(blob, filename, title, text) {
