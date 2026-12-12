@@ -66,8 +66,9 @@ async function hiddenArt(g, W, AH, st, reg, ink, opts) {
   const pin = (x, y, r, col) => { g.save(); g.translate(x, y - r * 1.9); g.beginPath(); g.moveTo(0, r * 1.9); g.bezierCurveTo(-r * 0.35, r * 1.2, -r, r * 0.6, -r, 0); g.arc(0, 0, r, Math.PI, 0); g.bezierCurveTo(r, r * 0.6, r * 0.35, r * 1.2, 0, r * 1.9); g.closePath(); g.fillStyle = col; g.fill(); g.strokeStyle = INK; g.lineWidth = 4; g.stroke(); g.beginPath(); g.arc(0, 0, r * 0.4, 0, Math.PI * 2); g.fillStyle = '#FFFFFF'; g.fill(); g.lineWidth = 3; g.stroke(); g.restore(); };
   const PC = ['#2F9BFF', '#3FAE6A', '#FF6FA5', SHU];
   P.forEach((p, k) => { if (Math.hypot(p[0] - 210, p[1] - 205) < 170 || p[1] > by - 10) return; const m = [(p[0] + P[(k + 1) % 8][0]) / 2, (p[1] + P[(k + 1) % 8][1]) / 2]; if (k % 2 === 0) pin(m[0], m[1] + 8, 30, PC[(k / 2) % PC.length]); });
-  // スタンプ（名前の帯なし）
-  try { const im = await stampPic(st, 440, Object.assign({ rank: reg.rank, ev: opts.ev || null }, HIDE)); g.save(); g.translate(cx, cy); g.rotate(-0.06); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 28; g.shadowOffsetY = 8; g.drawImage(im, -220, -220, 440, 440); g.restore(); } catch (e) {}
+  // スタンプ：名前の代わりの帯（12/12 ぶっくまさん「アイコンの中に文字がないから？」＝名前を出したカードは帯の文字がいちばん大きな飾り）
+  const HL = st.t === 'l' ? '今日の図書館' : '今日の本屋さん'; // 帯の文字は A「今日の本屋さん」（12/12 ぶっくまさん。日付の案 B は使わない）
+  try { const im = await stampPic(Object.assign({}, st, { n: HL }), 440, { rank: reg.rank, ev: opts.ev || null, photo: '' }); g.save(); g.translate(cx, cy); g.rotate(-0.06); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 28; g.shadowOffsetY = 8; g.drawImage(im, -220, -220, 440, 440); g.restore(); } catch (e) {}
   // 「〇個目」の札
   const n = Object.keys(S.stamps).length;
   g.save(); g.translate(210, 205); g.rotate(-0.14);
