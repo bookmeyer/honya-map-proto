@@ -12,6 +12,7 @@ import { openModal, closeModal, toast, confirmBox, searchBook, scanIsbn, stopSca
 import { POS } from './position.js?v=1.2.0';
 import * as MAP from './map.js?v=1.2.0';
 import { openCard } from './card_ui.js?v=1.2.0';
+import * as SK from './sharekit.js?v=1.2.0'; // シェアの1タップ・名前を隠す・合言葉とリンク（v1.2.0）
 
 const artOf = (shop = S.shop) => { const st = MS.stageInfo(shop); const books = (S.cards || []).slice(-4).map((c) => stampInk(BYID.get(c.s) || { i: c.s }).main); return shopArt(shop, st.i, { main: shopInk(shop).main, n: st.n, books, lights: MS.roomLights() }); };
 const openText = (shop = S.shop) => { const d = MS.openDays(shop); return d ? `開店から${d}日` : '今日開店'; };
@@ -113,10 +114,7 @@ function pickModal(pre = null) {
 }
 async function sharePick() {
   const p = S.shop && S.shop.pick; if (!p) return; const text = `${S.shop.name}の${MS.pickWord()}は『${p.title}』です。 #本めぐり`;
-  try {
-    if (window.__meguriNative && window.__meguriNative.shareText) { await window.__meguriNative.shareText(text); return; }
-    if (navigator.share) { await navigator.share({ text }); return; }
-    await navigator.clipboard.writeText(text); toast('文をコピーしました', 'ok');
+  try { await SK.prepCode(); await SK.shareText(SK.withTail(text), 'shop'); /* 合言葉とリンク・シェアの回数も（12/12 ぶっくまさん「たす」） */
   } catch (e) { if (!(e && e.name === 'AbortError')) toast('シェアできませんでした', 'warn'); }
 }
 // ---------- 開店・看板と名前 ----------

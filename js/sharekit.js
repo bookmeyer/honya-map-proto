@@ -14,6 +14,8 @@ import * as G from './game.js?v=1.2.0';
 export const hidden = () => S.settings.hideShop === 1;
 // 店の名前（隠すときは「今日の本屋さん」「今日の図書館」）
 export const placeName = (st) => (hidden() ? (st && st.t === 'l' ? '今日の図書館' : '今日の本屋さん') : (st && st.n) || '');
+// 前の日に出会った店（本のカード・1冊の旅）を隠すときは「ある本屋さん」「ある図書館」（12/12 ぶっくまさん「きかせます」）
+export const someName = (st) => (st && st.t === 'l' ? 'ある図書館' : 'ある本屋さん');
 // はじめての1回だけ、出すか隠すかを選ぶ（既定なし）。そのあとは前の選択を覚える
 export function askHide(then) {
   if (S.settings.hideShop === 0 || S.settings.hideShop === 1) { then(); return; }

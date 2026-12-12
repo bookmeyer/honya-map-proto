@@ -106,9 +106,9 @@ export async function tabiImage(t, st, opts = {}) {
   g.textAlign = 'left'; g.fillStyle = SHU; g.font = `30px ${DISP}`; g.fillText('本めぐり　1冊の旅', 96, 130);
   let y = 230;
   if (b.sn) {
-    if (st) { try { const im = await stampPic(st, 280, { rank: regularInfo(st.i).rank }); g.save(); g.translate(W - 230, 250); g.rotate(-0.1); g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 20; g.shadowOffsetY = 6; g.drawImage(im, -130, -130, 260, 260); g.restore(); } catch (e) {} }
+    if (st) { try { const im = await stampPic(st, 280, opts.hide ? { rank: regularInfo(st.i).rank, photo: '', nolabel: 1 } : { rank: regularInfo(st.i).rank }); /* 隠すときは地図の切り抜きと店名を出さない（12/12） */ g.save(); g.translate(W - 230, 250); g.rotate(-0.1); g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 20; g.shadowOffsetY = 6; g.drawImage(im, -130, -130, 260, 260); g.restore(); } catch (e) {} }
     g.fillStyle = INK2; g.font = `28px ${BODY}`; g.fillText('出会った店', 96, y); y += 60;
-    g.fillStyle = INK; g.font = `40px ${DISP}`; wrap(g, b.sn, st ? W - 460 : W - 192).slice(0, 3).forEach((l) => { g.fillText(l, 96, y); y += 54; });
+    g.fillStyle = INK; g.font = `40px ${DISP}`; wrap(g, opts.sn || b.sn, st ? W - 460 : W - 192).slice(0, 3).forEach((l) => { g.fillText(l, 96, y); y += 54; });
   }
   y = Math.max(y + 60, 470); g.fillStyle = INK; g.font = `64px ${DISP}`;
   const tl = wrap(g, `『${b.title}』`, W - 192).slice(0, 2); tl.forEach((l) => { g.fillText(l, 96, y); y += 78; });
@@ -132,7 +132,7 @@ export async function cardImage(c, opts = {}) {
   g.fillStyle = INK; g.textAlign = 'center'; let y = coverDrawn ? 600 : 220;
   g.font = `34px ${DISP}`; wrap(g, c.title, W - 120).slice(0, 2).forEach((l) => { g.fillText(l, W / 2, y); y += 46; });
   g.font = `22px ${BODY}`; g.fillStyle = INK2; if (c.author) { g.fillText(c.author, W / 2, y); y += 36; }
-  y += 10; g.font = `28px ${DISP}`; g.fillStyle = INK; g.fillText(c.sn, W / 2, y); y += 40; g.font = `22px ${BODY}`; g.fillStyle = INK2; g.fillText(fmtDate(c.d), W / 2, y); y += 44;
+  y += 10; g.font = `28px ${DISP}`; g.fillStyle = INK; g.fillText(opts.sn || c.sn, W / 2, y); y += 40; /* opts.sn＝隠すときの「ある本屋さん」（12/12） */ g.font = `22px ${BODY}`; g.fillStyle = INK2; g.fillText(fmtDate(c.d), W / 2, y); y += 44;
   const ic = invCode();
   if (c.why) { g.font = `24px ${BODY}`; g.fillStyle = INK; wrap(g, c.why, W - 140).slice(0, 4).forEach((l) => { if (ic && y > H - 170) return; g.fillText(l, W / 2, y); y += 34; }); }
   g.save(); g.translate(W - 110, ic ? H - 190 : H - 120); g.rotate(-0.15); g.fillStyle = SHU; rrect(g, -56, -56, 112, 112, 26); g.fill(); g.strokeStyle = INK; g.lineWidth = 4; g.stroke(); g.fillStyle = INK; g.font = `34px ${DISP}`; g.fillText('出会', 0, 12); g.restore();
