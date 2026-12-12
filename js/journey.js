@@ -150,8 +150,22 @@ export function chapter(date = todayISO(), dates = activeDates()) {
     for (const l of lines) { const h = hash32(l.s).toString(36); const n = (seen[h] = (seen[h] || 0) + 1); l.k = n > 1 ? `${h}n${n}` : h; l.orig = l.s;
       if (ed && ed[l.k] === null) { removed.push(l); continue; } if (ed && typeof ed[l.k] === 'string') { l.s = ed[l.k]; l.ed = 1; } keep.push(l); }
     lines.splice(0, lines.length, ...keep); }
+  // シェアで「お店の名前を隠す」ときに伏せ字にする、この日の文に出てくる店の名前（v1.2.0・12/12 ぶっくまさん「物語に書いてある書店名も伏せ字にできますか」）
+  const places = new Map(); const addPl = (n, st) => { n = String(n || ''); if (n.length >= 2 && !places.has(n)) places.set(n, st && st.t === 'l' ? 1 : 0); };
+  vis.forEach((v) => { const st = BYID.get(v.s); addPl(v.n, st); if (st) addPl(st.n, st); });
+  cards.forEach((c) => { const st = BYID.get(c.s); addPl(c.sn, st); if (st) addPl(st.n, st); });
+  (S.reads || []).filter((x) => x.d === date && x.pl && x.pl.k === 'store').forEach((r) => addPl(r.pl.n, BYID.get(r.pl.s)));
+  (S.reading || []).filter((b) => b.sato === date || b.done === date).forEach((b) => addPl(b.sn, BYID.get(b.s)));
+  Object.keys(rec.pass || {}).forEach((id) => { const st = BYID.get(id); if (st) addPl(st.n, st); });
   const [y, mo, dd] = date.split('-').map(Number); const dow = new Date(y, mo - 1, dd).getDay();
-  return { no, date, title: `第${no}章　${mo}月${dd}日（${WD[dow]}）`, lines, removed, empty: isEmpty, diary: APPX ? ((S.diary || {})[date] || {}).s || '' : '', blank: date === todayISO() ? 'まだ白紙のページ。現在地を追って歩くと、歩いた分だけページが増え、本屋に寄ると物語が書き足されます。' : 'この日は白紙のページ。', m: rec.m || 0, v: rec.v || 0, pages: pagesOf(rec.m), earned: ((S.pgDay || {})[date] || 0) + pagesOf(rec.m), km: kmOf(rec.m), steps: stepsOf(rec.m), nVisits: vis.length, nStores: visited.size, nCards: cards.length, nRead: allReads().filter((r) => r.d === date).length, nMove: (S.reads || []).filter((r) => r.d === date && !r.off && r.pl && r.pl.k === 'move').length, readMin: allReads().filter((r) => r.d === date).reduce((a, r) => a + (r.min || 0), 0) };
+  return { places: [...places].map(([n, l]) => ({ n, l })), no, date, title: `第${no}章　${mo}月${dd}日（${WD[dow]}）`, lines, removed, empty: isEmpty, diary: APPX ? ((S.diary || {})[date] || {}).s || '' : '', blank: date === todayISO() ? 'まだ白紙のページ。現在地を追って歩くと、歩いた分だけページが増え、本屋に寄ると物語が書き足されます。' : 'この日は白紙のページ。', m: rec.m || 0, v: rec.v || 0, pages: pagesOf(rec.m), earned: ((S.pgDay || {})[date] || 0) + pagesOf(rec.m), km: kmOf(rec.m), steps: stepsOf(rec.m), nVisits: vis.length, nStores: visited.size, nCards: cards.length, nRead: allReads().filter((r) => r.d === date).length, nMove: (S.reads || []).filter((r) => r.d === date && !r.off && r.pl && r.pl.k === 'move').length, readMin: allReads().filter((r) => r.d === date).reduce((a, r) => a + (r.min || 0), 0) };
+}
+// 店の名前を伏せ字にした1日分（シェアの画像用。アプリの中の物語はそのまま）：出てきた順に「A書店」「B図書館」…。同じ店は同じ文字。日記の中の店の名前も
+export function maskedChapter(ch) {
+  const ps = [...(ch.places || [])].sort((a, b) => b.n.length - a.n.length); if (!ps.length) return ch;
+  const re = new RegExp(ps.map((p) => p.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g'); const lib = new Map(ps.map((p) => [p.n, p.l])); const tag = new Map(); let k = 0;
+  const f = (s) => String(s || '').replace(re, (m) => { if (!tag.has(m)) tag.set(m, String.fromCharCode(65 + Math.min(k++, 25)) + (lib.get(m) ? '図書館' : '書店')); return tag.get(m); });
+  return Object.assign({}, ch, { lines: ch.lines.map((l) => Object.assign({}, l, { s: f(l.s) })), diary: f(ch.diary) });
 }
 // 物語の行を直す・消す・もとに戻す（v1.2.0）。v：文＝直す／null＝消す／undefined＝もとに戻す
 export function setLine(date, k, v) {
