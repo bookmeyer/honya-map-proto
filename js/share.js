@@ -140,22 +140,21 @@ export async function cardImage(c, opts = {}) {
   return await new Promise((res) => cv.toBlob(res, 'image/png'));
 }
 // プレイヤーカード
-// めぐり帳のシェア：スタンプ帳（12/12 ぶっくまさん「名前だしつつ、スタンプ帳をシェアしたい人もいそう」→ 案B。前の「巻・称号・数字・めずらしいスタンプ4つ」のカードの代わり。巻・称号・数字は下の字に入れる）
+// めぐり帳のシェア：スタンプ帳（12/12 ぶっくまさん「名前だしつつ、スタンプ帳をシェアしたい人もいそう」→ 案B。前の「巻・称号・数字・めずらしいスタンプ4つ」のカードの代わり。巻と数字は下の字に。称号は称号のカードがあるので入れない）
 // いちばん新しいスタンプを大きく赤丸で。名前を隠す設定なら、そのスタンプにも名前を付けない（ほかのスタンプは小さいので、いつも名前なし）
-export async function bookImage({ level, title, stats, avatar, handle, hide }) {
+export async function bookImage({ level, stats, avatar, handle, hide }) {
   const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
   g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
   const ids = Object.keys(S.stamps).filter((id) => BYID.has(id)).sort((a, b) => String((S.stamps[a] || {}).d || '').localeCompare(String((S.stamps[b] || {}).d || '')));
   const nw = ids.length ? BYID.get(ids[ids.length - 1]) : null;
-  const AH = W - 120 - Math.max(0, 62 + 60 + W + 44 - (invCode() ? 1206 : 1240)), TY = 60 + AH + 104;
+  const AH = W - 120 - Math.max(0, 62 + 14 + W + 44 - (invCode() ? 1206 : 1240)), TY = 60 + AH + 104; /* 下の字は2行（称号は入れない）ので、絵を1行ぶん大きく */
   await sheetArt(g, W, AH, nw, nw ? regularInfo(nw.i) : null, nw ? stampInk(nw) : null, { hide, book: true });
   g.strokeStyle = LINE; g.lineWidth = 4; rrect(g, 60, 60, W - 120, AH, 36); g.stroke();
   let tw = W - 120;
   if (avatar) { try { const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = avatar; }); const r = 58, cx = W - 60 - r, cy = TY + 22; g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip(); g.drawImage(im, cx - r, cy - r, r * 2, r * 2); g.restore(); g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke(); tw -= r * 2 + 24; } catch (e) {} }
-  g.fillStyle = INK; g.textAlign = 'left'; g.font = `54px ${DISP}`; g.fillText(wrap(g, handle || title || '本屋あるき見習い', tw)[0], 60, TY);
+  g.fillStyle = INK; g.textAlign = 'left'; g.font = `54px ${DISP}`; g.fillText(wrap(g, handle || 'わたしのスタンプ帳', tw)[0], 60, TY);
   let y = TY + 62 + 14;
-  g.font = `30px ${BODY}`; g.fillStyle = INK2; g.fillText(`第${level}巻${handle && title ? `　称号「${title}」` : ''}`, 60, y); y += 46;
-  g.fillText(`スタンプ ${stats.stamps}個　行きつけ ${stats.regulars || 0}　カード ${stats.cards}枚　${stats.prefs}県`, 60, y);
+  g.font = `30px ${BODY}`; g.fillStyle = INK2; g.fillText(`第${level}巻　スタンプ ${stats.stamps}個　行きつけ ${stats.regulars || 0}　カード ${stats.cards}枚　${stats.prefs}県`, 60, y); /* 称号は入れない（称号は称号のカードで別にシェアできる・12/12 ぶっくまさん） */
   footer(g, W, H, '#本めぐり');
   return await new Promise((res) => cv.toBlob(res, 'image/png'));
 }
