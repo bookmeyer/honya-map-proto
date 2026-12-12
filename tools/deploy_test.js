@@ -28,6 +28,8 @@ const TRANSFORM = {
   'js/config.js': (s) => { if (!s.includes(`'${PROD_API}'`)) throw new Error('config.js に本番の送り先が見つかりません（書きかえ方を見直してください）'); return s.replace(`'${PROD_API}'`, `'${TEST_API}'`); },
   'index.html': (s) => noindex(s).replace(/(<body[^>]*>)/i, `$1\n${BAND}`),
   'howto.html': noindex, 'privacy.html': noindex, 'terms.html': noindex, 'join.html': noindex, 'contact.html': noindex,
+  // 送るたびに sw.js の覚え場所の名前を変える（12/12。版が同じ 1.2.0 のままだと、前に開いた人は古い部品を使い続けて直しが届かなかった。帯の「更新」で新しくなる）
+  'sw.js': (s) => { const a = "const VER = 'honya-map-' + V;"; if (!s.includes(a)) throw new Error('sw.js の VER の行が見つかりません'); return s.replace(a, `const VER = 'honya-map-' + V + '-t${new Date().toISOString().replace(/\D/g, '').slice(0, 12)}';`); },
   'manifest.webmanifest': (s) => s.replace(/"name":\s*"[^"]*"/, '"name": "本めぐりテスト"').replace(/"short_name":\s*"[^"]*"/, '"short_name": "テスト版"'),
   // テスト版だけのダミーデータ（?dummy=1。v0.35.2〜・tools/test_dummy.js）
   'js/shops.js': (s) => DUMMY.patchShops(s),
