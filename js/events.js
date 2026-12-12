@@ -259,7 +259,7 @@ export function queueAct(it) {
 export function countAct(k, id, sub = '') { if (String(S.settings.policy || '') < COUNT_SINCE) return; queueAct(sub ? { k, id, sub } : { k, id }); }
 // その日に開いた（1日1回）。使っている人の数を出すため。中身はない
 // アイコンの種類（v1.2.0・サーバー 1.19.0。12/12 ぶっくまさん「みんなどのアイコンを使ってるか集計したい。人気ないやつを外すため」）
-// 送るのは絵の名前の頭6字か photo（自分の写真）か none（なし）だけ。写真そのものは送らない。1日1回と、替えたとき。ポリシー 2026-12-20 に同意した人だけ
+// 送るのは絵の名前の頭6字か photo（自分の写真）か none（なし）だけ。写真そのものは送らない。1日1回と、替えたとき。ポリシー 2026-12-12 に同意した人だけ
 export const avatarCode = () => (S.settings.avatar ? String(S.settings.avatarKind || 'photo').slice(0, 6) : 'none');
 export function noteAvatar(changed = false) {
   if (!actOk() || String(S.settings.policy || '') < INVITE_SINCE) return;
