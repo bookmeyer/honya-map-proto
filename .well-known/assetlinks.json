@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.tsunagubooks.meguri",
+      "sha256_cert_fingerprints": [
+        "1F:82:7C:3C:29:D5:E3:FE:33:C3:A8:8A:F0:04:AE:B5:51:90:1C:A0:C0:C6:BD:28:63:A5:41:AA:52:04:65:7C",
+        "3A:B9:D8:D3:73:C9:A6:9D:AD:AD:9F:CC:96:97:C2:59:D0:7F:9E:5C:AE:36:3A:0F:21:B7:B9:D3:FA:DF:01:C8"
+      ]
+    }
+  }
+]
