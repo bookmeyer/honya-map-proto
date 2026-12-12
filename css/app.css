@@ -841,6 +841,9 @@ details.chap-pro summary b{font-family:var(--display);font-weight:400}
 .cb-list{list-style:none;padding:0;margin:8px 0}.cb-list li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line-2)}
 .cb-list li b{flex:none}.cb-list li span{flex:1}.cb-why{text-align:center;color:var(--ink-2)}
 .ti-card{margin-left:auto;flex:none}
+/* ボーナスタイム（v1.2.0）：「第○巻」の右上に ×2・めぐり帳のいちばん上の1行 */
+.lv{position:relative}.lv.boost::after{content:'×2';position:absolute;top:-9px;right:-10px;background:var(--shu);color:#fff;border:2px solid var(--edge);border-radius:10px;font-family:var(--display);font-size:11px;line-height:1;padding:3px 5px}
+.boost-line{background:#FFF0C2;border:2px solid var(--edge);border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:13px;line-height:1.5}
 .ti-n{flex:0 0 auto;max-width:50%}.ti-c{flex:1 1 auto;min-width:0} /* 称号の名前を途中で折らない（「案／内人」になっていた・12/12） */
 .prefmap{margin:6px 0 14px}.jp-head{font-size:15px;margin-bottom:4px}.jp-head b{font-size:26px;color:var(--shu-2)}
 .jp-wrap{background:var(--card);border:var(--edge-w) solid var(--edge);border-radius:16px;padding:6px}.jp-map{display:block;width:100%;height:auto}

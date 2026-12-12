@@ -51,6 +51,20 @@ export async function redeem(raw) {
   const MSG = { form: '合言葉の形が違うようです（例：しおり-ねこ-42）', none: 'この合言葉は見つかりませんでした。もう一度たしかめてください', self: '自分の合言葉は入れられません', used: 'この端末では、もう合言葉を入れています', late: '合言葉は、スタンプを押す前だけ入れられます', limit: '今日はもう入れられません。あした、もう一度お試しください', net: '電波がないようです。つながる所で、もう一度お試しください' };
   return { ok: false, msg: MSG[j.error] || 'うまく入れられませんでした。あとで、もう一度お試しください' };
 }
+// ボーナスタイムの残り（v1.2.0）：{ days: あと何日, until: '12月19日' }。終わっていたら null
+export function boostInfo() { const u = S.invite && S.invite.used; const t = u ? Date.parse(u.until) : NaN; if (!(t > Date.now())) return null; const d = new Date(t); return { days: Math.ceil((t - Date.now()) / 86400000), until: `${d.getMonth() + 1}月${d.getDate()}日` }; }
+// 合言葉を入れた直後のお知らせ（12/12 ぶっくまさん「ボーナスタイムの表示がなかったような？」→ トーストをやめて窓に）。閉じたら then（外を押して閉じても）
+export function showBonusStart(code, then) {
+  const b = boostInfo();
+  openModal(`<h2>🎁 ボーナスタイムが始まりました</h2>
+    <p>合言葉「${esc(code)}」で始めたので、今日から7日間${b ? `（${b.until}まで）` : ''}、スタンプと本のカードでもらえるページが<b>2倍</b>です。</p>
+    <ul class="plain"><li>最初のスタンプには「旅立ち」の枠がつきます</li><li>あなたが最初のスタンプを押すと、誘ってくれた人にも記念が届きます</li></ul>
+    <p class="muted small">残りの日数は、上の「第○巻」の「×2」の印と、めぐり帳のいちばん上で見られます。</p>
+    <div class="actions"><button class="btn primary wide" id="bn-go">はじめる</button></div>`);
+  let done = false; const fin = () => { if (done) return; done = true; mo.disconnect(); if (then) then(); };
+  const mo = new MutationObserver(() => { if ($('#modal').hidden) fin(); }); mo.observe($('#modal'), { attributes: true, attributeFilter: ['hidden'] });
+  $('#bn-go').onclick = () => closeModal();
+}
 // 様子を見る（開いたとき・6時間に1回）：成立した人数 → 記念のページと称号、ふたり押し
 export async function refresh(force = false) {
   if (!canSend()) return;

@@ -21,7 +21,7 @@ import { diaryHTML, diaryTeaser, openDiary, pickDayDiary } from './diary.js?v=1.
 import { renderCardBox } from './readcard.js?v=1.2.0'; // 読書カード（v0.39.0）
 import { renderShopTab } from './myshop_ui.js?v=1.2.0'; // 自分の本屋（v0.39.0）
 import { monthLineHTML, bindMonthLine, monthButtonHTML, openMonthCard, renderPrefMap } from './cards_ui.js?v=1.2.0'; // 月のふり返り・日本地図のカード（v1.2.0）
-import { openInvite, canSend as invOK } from './invite.js?v=1.2.0'; // 友だちを誘う（v1.2.0）
+import { openInvite, canSend as invOK, boostInfo } from './invite.js?v=1.2.0'; // 友だちを誘う（v1.2.0）
 
 // ---------- 今日の物語 ----------
 function chapterHTML(ch, today = false) {
@@ -115,6 +115,7 @@ export function renderZukan() {
     <div class="mapcredit">${icon('flag')}<span>あなたが直した店 <b>${st.mapall}</b>店${st.mapall ? '' : '（店の情報のまちがいを見つけて教えると、直ったときに +100ページと称号）'}</span><button type="button" class="btn small" id="pf-addstore">本屋を知らせる</button></div>
     <div class="titles">${(() => { const all = G.titles(); const got = all.filter((t) => t.ok); const next = all.filter((t) => !t.ok && !t.hidden).slice(0, 3); /* かくれ称号は出さない（v0.34.0） */ const rest = all.length - got.length - next.length; return [...got.map((t) => t.name), ...(S.evTitles || []).map((t) => t.name)].map((n) => `<span class="t">🏅 ${esc(n)}</span>`).join('') + next.map((t) => `<span class="t off" title="${esc(t.need)}">${esc(t.name)}（${esc(t.need)}）</span>`).join('') + (rest > 0 ? `<span class="t off">ほか${rest}</span>` : ''); })()}<button type="button" class="btn small" id="pf-titles">称号の一覧ともらい方</button></div>` :`<div class="pf-sum">スタンプ ${st.stamps}・行きつけ ${st.regulars}・カード ${st.cards}・県 ${st.prefs}/47</div>`}
     <button class="linkish pf-toggle" id="pf-toggle">${S.settings.pfOpen ? 'たたむ' : '称号とくわしい数字を見る'}</button>${invOK() ? '<button class="linkish pf-toggle" id="pf-invite">友だちを誘う ›</button>' : ''}`;
+  const bi = boostInfo(); if (bi) $('#profile').insertAdjacentHTML('afterbegin', `<div class="boost-line">🎁 <b>ボーナスタイム中</b>　あと${bi.days}日（${bi.until}まで）・スタンプと本のカードのページが2倍</div>`); // v1.2.0
   $('#profile').insertAdjacentHTML('afterbegin', monthLineHTML()); bindMonthLine($('#profile')); // 毎月1日だけ「◯月のふり返りができました」（v1.2.0）
   if ($('#pf-invite')) $('#pf-invite').onclick = () => openInvite();
   $('#pf-name').onclick = () => nameModal(renderZukan);

@@ -132,11 +132,12 @@ export function showSetup(cb) {
     if (!av) miss.push(['[data-sec="icon"]', 'アイコン']);
     if (!name) miss.push(['[data-sec="name"]', 'ハンドルネーム']);
     if (miss.length) { toast(`まだ決まっていないもの：${miss.map((m) => m[1]).join('・')}`, 'warn'); pointMissing(box, box.querySelector(miss[0][0])); return; }
-    const code = invField && $('#su-invite') ? $('#su-invite').value.trim() : '';
-    if (code) { const b = $('#su-go'); b.disabled = true; b.textContent = '合言葉をたしかめています…'; const r = await INV.redeem(code); b.disabled = false; b.textContent = 'つぎへ'; if (!r.ok) { toast(r.msg || '合言葉を入れられませんでした', 'warn'); pointMissing(box, box.querySelector('[data-sec="invite"]')); return; } toast('合言葉を入れました。今日から7日間はボーナスタイム（ページが2倍）です', 'ok'); }
+    const code = invField && $('#su-invite') ? $('#su-invite').value.trim() : ''; let redeemed = '';
+    if (code) { const b = $('#su-go'); b.disabled = true; b.textContent = '合言葉をたしかめています…'; const r = await INV.redeem(code); b.disabled = false; b.textContent = 'つぎへ'; if (!r.ok) { toast(r.msg || '合言葉を入れられませんでした', 'warn'); pointMissing(box, box.querySelector('[data-sec="invite"]')); return; } redeemed = code; } // 前はここでトースト → すぐ「ようこそ」に消されて見えなかった（12/12）。設定のあとに窓で出す
     s.handle = name; s.avatar = av.url; s.avatarKind = av.kind; save();
     MAP.setAvatar(av.url); refreshHud(); box.remove();
     const start = () => { toast(`ようこそ、${name}さん。本めぐりを始めましょう`, 'ok'); if (cb) cb(); };
-    if (profileComplete(S.profile)) start(); else showProfileAsk({ onDone: start, onLater: start });
+    const next = () => { if (profileComplete(S.profile)) start(); else showProfileAsk({ onDone: start, onLater: start }); };
+    if (redeemed) INV.showBonusStart(redeemed, next); else next(); // 合言葉を入れた人：まず「ボーナスタイムが始まりました」（v1.2.0）
   };
 }

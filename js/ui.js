@@ -34,6 +34,7 @@ let hudOnce = false; // 開いてから1回目の refreshHud か（v1.2.0）
 export function refreshHud() {
   const vol = G.volume(), pg = G.storyPages(), cur = pagesForVol(vol), next = pagesForVol(vol + 1);
   $('#lv-label').textContent = `第${vol}巻`; $('#xp-fill').style.width = `${Math.round(((pg - cur) / (next - cur)) * 100)}%`; $('#lv-btn').title = `第${vol}巻 ${pg}ページ（あと${next - pg}ページで第${vol + 1}巻）`;
+  const boost = G.boostOn(); $('#lv-btn').classList.toggle('boost', boost); if (boost) $('#lv-btn').title += '　ボーナスタイム中（ページ2倍）'; // v1.2.0：ボーナスタイムのあいだ「×2」の印
   // 新しくもらった称号（v0.34.0）：トーストで静かに1回だけ（音・光・振動なし）。まとめてもらったときは数で
   // v1.2.0：ふだんの瞬間にもらった称号は、お祝いの画面に（cards_ui.js）。開いた直後のまとめて（版を上げて引きついだ分など）は、いままでどおりトースト
   const fresh = G.syncTitles(); const first = !hudOnce; hudOnce = true;
