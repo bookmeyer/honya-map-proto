@@ -42,7 +42,7 @@
   .bonus { margin: 10px 0 0; text-align: center; font-size: 14px; font-weight: 700; line-height: 1.7; }
   .bonus b { color: var(--teal); }
   .bonus small { font-size: 12px; color: var(--gray); }
-  .bonus .nw { white-space: nowrap; } /* せまい画面では「になります」の前で折る */
+  .nw { white-space: nowrap; } /* せまい画面では「になります」「ふたりに称号」の前で折る */
   .store { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
   a.btn { display: block; width: 100%; background: var(--ink); color: #fff; border-radius: 14px; padding: 12px 0; text-align: center; text-decoration: none; border: 0; }
   a.btn .s { display: block; font-size: 12px; opacity: .8; font-weight: 700; }
@@ -90,7 +90,7 @@
     <div class="step" id="st2" hidden><span class="n">2</span><span class="t">最初の画面に合言葉を貼る<small>さっきコピーしたものをそのまま</small></span></div>
     <div class="step"><span class="n" id="st3n">3</span><span class="t">近くの本屋さんか図書館でスタンプ<small id="st3s">ここで招待が成立。ふたりに記念が残ります</small></span></div>
   </section>
-  <p class="futari" id="futari" hidden>誘ってくれた人と、いっしょにいるなら——<br>同じ日に同じ店で押すと、ふたりに称号「ふたり押し」</p>
+  <p class="futari" id="futari" hidden>誘ってくれた人と、いっしょにいるなら——<br>同じ日に同じ店で押すと、<span class="nw">ふたりに称号「ふたり押し」</span></p>
 
   <div class="foot">
     <a href="./">アプリを入れられない方はこちら（ブラウザ版）</a>
