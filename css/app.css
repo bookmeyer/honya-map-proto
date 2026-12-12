@@ -129,6 +129,7 @@ h3 .muted{font-weight:500;letter-spacing:0}
 .sheet h2{margin-right:40px;font-size:20px}
 .sheet-head{display:flex;gap:12px;align-items:flex-start}
 .sheet-head .stamp-sm{flex:none;width:76px;height:76px}
+.modal.over-cap{z-index:56} /* スタンプのあとの画面（z 55）の中から開いた窓（12/12） */
 .modal{position:fixed;inset:0;background:rgba(27,27,27,.5);z-index:50;display:flex;align-items:flex-end;justify-content:center;animation:fade var(--fast)}
 .modal-box{background:var(--card-2);width:100%;max-width:560px;border-top:var(--edge-w) solid var(--edge);border-top-left-radius:var(--r-xl);border-top-right-radius:var(--r-xl);padding:18px 16px;padding-bottom:calc(24px + var(--sab));max-height:92%;overflow:auto;animation:up var(--mid) var(--ease)}
 @keyframes up{from{transform:translateY(16px);opacity:.5}to{transform:none;opacity:1}}
@@ -182,6 +183,9 @@ textarea{min-height:76px;resize:vertical}
 /* v0.13 ブラッシュアップ */
 .pf-sum{margin:10px 0 0;font-size:13px;color:var(--ink-2)}
 .pf-toggle{margin-top:8px;font-size:13px}
+.profile .ph .pf-side{margin-left:auto;display:flex;flex-direction:column;align-items:stretch;gap:8px;flex:none} /* シェアの↑と「友だちを誘う」を並べて（12/12） */
+.profile .ph .pf-inv-sub{margin-top:-4px;font-size:11px;font-weight:700;color:var(--shu);text-align:center;white-space:nowrap} /* 誘うボタンにひとこと（12/12「書きすぎです。ボタンちかくにひとこと添えるくらいで」） */
+.profile .ph .pf-inv{font-size:12px;line-height:1.3;padding:6px 8px;min-height:0;white-space:nowrap}
 #capture .lvup{word-break:auto-phrase;text-wrap:balance}
 details.more{margin-top:4px}
 details.more summary{cursor:pointer;color:var(--shu-2);font-size:12px;list-style:none}
@@ -826,3 +830,34 @@ details.chap-pro summary b{font-family:var(--display);font-weight:400}
 .am-store{text-decoration:none}
 .diary.off .am-go{margin-top:6px}
 .am-home{background:var(--card-2);border-left:4px solid var(--shu-2,#E8573A);padding:6px 10px;border-radius:6px;font-weight:700}
+/* ---- v1.2.0（12/12）：シェアの1タップ・カード・招待・お祝い・日本地図・物語の手直し ---- */
+.share-row{margin-top:10px}.share-btns{display:flex;gap:8px;flex-wrap:wrap}.share-btns .btn{flex:1 1 auto}.share-btns .btn.wide{flex:1 1 100%;width:100%;max-width:none} /* シェアは1つ（12/12） */
+.share-sw{display:flex;flex-direction:column;gap:2px;margin:8px 0 2px}.chk.sw{font-size:14px;color:var(--ink-2)}
+.card-prev{display:flex;align-items:center;justify-content:center;min-height:180px;margin:6px 0 10px;background:var(--paper-2);border:var(--edge-w) solid var(--edge);border-radius:16px;overflow:hidden}
+.card-prev img{display:block;width:100%;height:auto}.card-prev.busy{opacity:.6}
+.share-text{white-space:pre-wrap;word-break:break-all;margin:4px 0 8px;padding:8px 10px;border-radius:10px;background:var(--card-2)}
+.iv-code{margin:10px 0;padding:14px 10px;text-align:center;font-size:26px;font-weight:800;letter-spacing:.04em;background:var(--gold-soft);border:var(--edge-w) solid var(--edge);border-radius:16px;box-shadow:var(--hard-s);user-select:all}
+.iv-qr{display:flex;justify-content:center;margin:6px 0}.iv-qr svg{width:200px;height:200px;background:#fff;border-radius:12px;padding:6px}
+.iv-gift{margin:10px 0;font-size:14px}.iv-gift li{margin:4px 0}
+.iv-nudge{display:block;margin:10px auto 0;font-size:14px}
+.month-line{display:block;width:100%;margin:0 0 10px;padding:10px 12px;text-align:left;font-weight:700;font-size:14px;background:var(--gold-soft);color:var(--ink);border:var(--edge-w) solid var(--edge);border-radius:12px;cursor:pointer}
+.celebrate h2{text-align:center}.cb-prev{min-height:260px}
+.cb-list{list-style:none;padding:0;margin:8px 0}.cb-list li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line-2)}
+.cb-list li b{flex:none}.cb-list li span{flex:1}.cb-why{text-align:center;color:var(--ink-2)}
+.ti-card{margin-left:auto;flex:none}
+/* ボーナスタイム（v1.2.0）：「第○巻」の右上に ×2・めぐり帳のいちばん上の1行 */
+.lv{position:relative}.lv.boost::after{content:'×2';position:absolute;top:-9px;right:-10px;background:var(--shu);color:#fff;border:2px solid var(--edge);border-radius:10px;font-family:var(--display);font-size:11px;line-height:1;padding:3px 5px}
+.boost-pill{position:absolute;left:12px;top:calc(var(--head) + 12px);z-index:6;max-width:calc(100% - 92px);display:flex;align-items:center;gap:6px;background:#FFF0C2;color:var(--ink);border:2px solid var(--edge);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;line-height:1.2;box-shadow:0 3px 0 var(--edge);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.boost-pill b{color:var(--shu);font-size:14px}.boost-pill .bp-x{font-size:11px;font-weight:700;color:#fff;background:var(--shu);border-radius:8px;padding:2px 6px}
+#search-box:not([hidden]) ~ .boost-pill{display:none}
+.bn-left{font-size:20px;margin:6px 0 10px}.bn-left b{color:var(--shu);font-size:26px}
+.boost-line{background:#FFF0C2;border:2px solid var(--edge);border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:13px;line-height:1.5}
+.ti-n{flex:0 0 auto;max-width:50%}.ti-c{flex:1 1 auto;min-width:0} /* 称号の名前を途中で折らない（「案／内人」になっていた・12/12） */
+.prefmap{margin:6px 0 14px}.jp-head{font-size:15px;margin-bottom:4px}.jp-head b{font-size:26px;color:var(--shu-2)}
+.jp-wrap{background:var(--card);border:var(--edge-w) solid var(--edge);border-radius:16px;padding:6px}.jp-map{display:block;width:100%;height:auto}
+.jp-key{display:flex;gap:14px;justify-content:center;margin:8px 0 2px;font-size:13px}.jp-key i{display:inline-block;width:14px;height:14px;border:1.5px solid var(--edge);border-radius:4px;margin-right:4px;vertical-align:-2px}
+.story-body p.ln{cursor:pointer;border-radius:6px}.story-body p.ln:active{background:var(--paper-2)}
+.ln-ed{display:inline-block;margin-left:6px;padding:0 6px;font-size:11px;font-weight:700;line-height:18px;color:var(--ink-2);border:1px solid var(--line-2);border-radius:9px;vertical-align:1px}
+.ln-rm{margin-top:6px;font-size:12px}
+#le-t{width:100%;border:2px solid var(--edge);border-radius:var(--r-m,12px);padding:10px;font-size:16px;background:var(--card)}
+.cp-share{margin-top:8px;flex:1 1 100%;width:100%}

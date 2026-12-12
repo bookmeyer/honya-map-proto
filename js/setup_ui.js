@@ -2,14 +2,15 @@
 // ぶっくまさん 11/4「ハンドルネームとプロフィール、アイコン設定後にアプリが使えるようにしてほしい。そうしないと入れないはず」
 // → アイコンは絵（12）から選ぶか写真。プロフィールは9問すべて必須（性別だけ「答えない」あり）。もう使っている人も、次に開いたときに（記録はそのまま）
 // ハンドルネームとアイコンは、この端末の中だけ（送らない）。プロフィールは名前以外の答えを統計データとして送る（profile_ui.js・events.js queueProfile）
-import { $, esc, todayISO, icon } from './util.js?v=1.1.0';
-import { S, save } from './state.js?v=1.1.0';
-import * as E from './events.js?v=1.1.0';
-import * as MAP from './map.js?v=1.1.0';
-import { toast, refreshHud, openModal, closeModal } from './ui.js?v=1.1.0';
-import { cleanHandle, makeAvatar } from './settings_ui.js?v=1.1.0';
-import { profileComplete, pointMissing } from './profile_ui.js?v=1.1.0';
-import { showProfileAsk } from './quiz_ui.js?v=1.1.0';
+import { $, esc, todayISO, icon, NATIVE } from './util.js?v=1.2.0';
+import { S, save } from './state.js?v=1.2.0';
+import * as E from './events.js?v=1.2.0';
+import * as MAP from './map.js?v=1.2.0';
+import { toast, refreshHud, openModal, closeModal } from './ui.js?v=1.2.0';
+import { cleanHandle, makeAvatar } from './settings_ui.js?v=1.2.0';
+import { profileComplete, pointMissing } from './profile_ui.js?v=1.2.0';
+import { showProfileAsk } from './quiz_ui.js?v=1.2.0';
+import * as INV from './invite.js?v=1.2.0'; // 合言葉の入力（v1.2.0・アプリ版だけ）
 
 // ---- アイコンの絵（12）：アプリの見た目と同じ、太い墨のふち・べた塗り。選んだら PNG にして持つ ----
 const ST = 'stroke="#1B1B1B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
@@ -99,7 +100,7 @@ function bindAvatarGrid(root, onPick) {
 export function openAvatarPicker(after) {
   openModal(`<h2>自分のアイコン</h2><p class="hint">地図の現在地に出ます。絵から選ぶか、「写真を選ぶ」でスマホの写真を使えます。写真はこの端末の中だけに置き、どこにも送りません。</p>${avatarGrid(S.settings.avatarKind || (S.settings.avatar ? 'photo' : ''))}<div class="actions"><button class="btn ghost wide" id="avp-close">閉じる</button></div>`);
   $('#avp-close').onclick = closeModal;
-  bindAvatarGrid($('#modal-box'), ({ kind, url }) => { S.settings.avatar = url; S.settings.avatarKind = kind; save(); MAP.setAvatar(url); refreshHud(); closeModal(); toast('アイコンを替えました', 'ok'); if (after) after(); });
+  bindAvatarGrid($('#modal-box'), ({ kind, url }) => { S.settings.avatar = url; S.settings.avatarKind = kind; save(); E.noteAvatar(true); MAP.setAvatar(url); refreshHud(); closeModal(); toast('アイコンを替えました', 'ok'); if (after) after(); });
 }
 // ---- はじめの設定 ----
 const SKIP = (() => { try { return /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && localStorage.getItem('meguri_nosetup') === '1'; } catch (e) { return false; } })(); // 手元の試しだけ、とばせる
@@ -110,6 +111,7 @@ export function showSetup(cb) {
   if ($('#setup')) return;
   const s = S.settings;
   let av = s.avatar ? { kind: s.avatarKind || 'photo', url: s.avatar } : null;
+  const invField = NATIVE && !Object.keys(S.stamps).length && !(S.invite && S.invite.used); // 合言葉は、スタンプを押す前だけ（v1.2.0）
   const box = document.createElement('div'); box.id = 'setup'; box.className = 'onboard setup';
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'はじめの設定');
   box.innerHTML = `<div class="onboard-box setup-box">
@@ -120,18 +122,22 @@ export function showSetup(cb) {
     <section class="setup-sec" data-sec="name"><h3>2. ハンドルネーム</h3>
       <input type="text" id="su-name" maxlength="20" placeholder="例：本の虫" autocomplete="nickname" value="${esc(s.handle || '')}">
       <p class="muted small">見出しや、その日の物語に出ます。この端末の中だけに残し、運営には送りません。</p></section>
+    ${invField ? INV.setupFieldHTML(INV.takePending()) : ''}
     <div class="su-foot"><button class="btn primary wide" id="su-go">つぎへ</button></div>
   </div>`;
   document.body.appendChild(box);
   bindAvatarGrid(box, (p) => { av = p; });
-  $('#su-go').onclick = () => {
+  $('#su-go').onclick = async () => {
     const name = cleanHandle($('#su-name').value), miss = [];
     if (!av) miss.push(['[data-sec="icon"]', 'アイコン']);
     if (!name) miss.push(['[data-sec="name"]', 'ハンドルネーム']);
     if (miss.length) { toast(`まだ決まっていないもの：${miss.map((m) => m[1]).join('・')}`, 'warn'); pointMissing(box, box.querySelector(miss[0][0])); return; }
-    s.handle = name; s.avatar = av.url; s.avatarKind = av.kind; save();
+    const code = invField && $('#su-invite') ? $('#su-invite').value.trim() : ''; let redeemed = '';
+    if (code) { const b = $('#su-go'); b.disabled = true; b.textContent = '合言葉をたしかめています…'; const r = await INV.redeem(code); b.disabled = false; b.textContent = 'つぎへ'; if (!r.ok) { toast(r.msg || '合言葉を入れられませんでした', 'warn'); pointMissing(box, box.querySelector('[data-sec="invite"]')); return; } redeemed = code; } // 前はここでトースト → すぐ「ようこそ」に消されて見えなかった（12/12）。設定のあとに窓で出す
+    s.handle = name; s.avatar = av.url; s.avatarKind = av.kind; save(); E.noteAvatar(true);
     MAP.setAvatar(av.url); refreshHud(); box.remove();
     const start = () => { toast(`ようこそ、${name}さん。本めぐりを始めましょう`, 'ok'); if (cb) cb(); };
-    if (profileComplete(S.profile)) start(); else showProfileAsk({ onDone: start, onLater: start });
+    const next = () => { if (profileComplete(S.profile)) start(); else showProfileAsk({ onDone: start, onLater: start }); };
+    if (redeemed) INV.showBonusStart(redeemed, next); else next(); // 合言葉を入れた人：まず「ボーナスタイムが始まりました」（v1.2.0）
   };
 }

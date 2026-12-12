@@ -1,0 +1,20 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "JC38ZV6LRT.com.tsunagubooks.meguri"
+        ],
+        "components": [
+          {
+            "/": "/go",
+            "comment": "招待リンク（?i=合言葉の番号）"
+          },
+          {
+            "/": "/go.html"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -2,17 +2,19 @@
 // 地図の大きなボタン「ここから読む」で時間を計りはじめ（本も読みかたも選ばない）、読み終えたら「しおりをはさむ」で止める（v0.14.4・名前は v0.24.0）。読んだ時間だけページが増える
 // v0.24.0（ぶっくまさん 11/18。mekuru との違いは「どこで」）：1km以上動いて読んだ記録は「移動読書」。しおりをはさんだあとは「どこで」を大きく。読み終えたら「1冊の旅」
 // アプリは閉じてよい（時刻で計る）。読んでいる本は、読書中のボタンを押したときに、えらびたい人だけえらぶ
-import { esc, icon, $, $$, fmtDate, fmtMin, fmtDist, todayISO, emit, APPX, APPX_READ } from './util.js?v=1.1.0';
-import { READ } from './config.js?v=1.1.0';
-import { S, save } from './state.js?v=1.1.0';
-import { POS } from './position.js?v=1.1.0';
-import * as R from './reading.js?v=1.1.0';
-import { closeModal, toast, openModal, stopScan, scanIsbn, searchBook, confirmBox, dirLink, currentView } from './ui.js?v=1.1.0';
-import { BYID } from './data.js?v=1.1.0';
-import { tabiImage, shareBlob } from './share.js?v=1.1.0';
-import { noteShare } from './game.js?v=1.1.0';
-import { queueAct } from './events.js?v=1.1.0';
-import * as RC from './readcard.js?v=1.1.0';
+import { esc, icon, $, $$, fmtDate, fmtMin, fmtDist, todayISO, emit, APPX, APPX_READ } from './util.js?v=1.2.0';
+import { READ } from './config.js?v=1.2.0';
+import { S, save } from './state.js?v=1.2.0';
+import { POS } from './position.js?v=1.2.0';
+import * as R from './reading.js?v=1.2.0';
+import { closeModal, toast, openModal, stopScan, scanIsbn, searchBook, confirmBox, dirLink, currentView } from './ui.js?v=1.2.0';
+import { BYID } from './data.js?v=1.2.0';
+import { tabiImage, shareBlob } from './share.js?v=1.2.0';
+import { tailText, countShare } from './invite.js?v=1.2.0'; // 画像に合言葉が入るときは、文面に合言葉とリンク（v1.2.0）
+import { noteShare } from './game.js?v=1.2.0';
+import { queueAct } from './events.js?v=1.2.0';
+import * as RC from './readcard.js?v=1.2.0';
+import * as SK from './sharekit.js?v=1.2.0'; // シェアの1タップ・名前を隠す・合言葉とリンク（v1.2.0）
 
 const cover = (b) => `<div class="rcover">${b.cover ? `<img src="${esc(b.cover)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : icon('book')}</div>`;
 const hm = (t) => { const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -60,6 +62,7 @@ export function finishTrip() {
 // 前は上に細い帯で「読書 32分 +32ページ（移動しながら 6km）」。地図の画面でないときは、これまでどおり帯で
 let sdTimer = null;
 export function showShiori(r) {
+  emit('review-moment', { w: 'shiori', ms: 6000 }); // レビューのお願い（v1.2.0・しおりの表示が消えたあと。条件は review.js）
   clearInterval(sdTimer); const old = $('#shiori-done'); if (old) old.remove();
   const dock = $('#bottom-dock');
   if (currentView !== 'map' || !dock) { toast(`📖 ${r.pl ? R.placeText(r.pl) : '読書'}　${fmtMin(r.min)}　+${r.pg}ページ`, 'ok'); return; }
@@ -252,11 +255,10 @@ export function openTabi(id, { just = null } = {}) {
   if ($('#tb-map')) $('#tb-map').onclick = () => { closeModal(); emit('fit-reads', t.pts); };
 }
 // シェアの1枚：地図は入れない（場所は端末の中だけ）。文は「『○○』を読み終えた。○○書店で出会って12日、移動読書5回 #本めぐり」
-async function shareTabi(t, st) {
-  try {
-    const b = t.b; const blob = await tabiImage(t, st);
-    const text = `『${b.title}』を${b.done ? '読み終えた' : '読んでいる'}。${b.sn ? `${b.sn}で出会って${t.days > 0 ? `${t.days}日` : 'その日'}、` : ''}${t.move ? `移動読書${t.move}回` : `読書${t.n}回`} #本めぐり`;
-    const r = await shareBlob(blob, `tabi-${b.id}.png`, `${b.title}　1冊の旅`, text);
-    if (r !== 'cancel') { noteShare('tabi', b.s || '', r); queueAct({ k: 'tabi', sub: 'share', id: 'u' + Date.now() }); toast(r === 'saved' ? '画像を保存しました' : 'シェアしました', 'ok'); }
-  } catch (e) { const o = $('#tb-out'); if (o) o.innerHTML = '<p class="muted small">画像にできませんでした。</p>'; }
+// ほかのカードと同じ「保存・シェア」の画面で（画像を見ながら「お店の名前を隠す」「合言葉とリンクを入れる」を選べる。隠すと「ある本屋さん」・12/12 ぶっくまさん「選べますか」）
+function shareTabi(t, st) {
+  const b = t.b; const sn = () => (b.sn ? (SK.hidden() ? SK.someName(st) : b.sn) : '');
+  SK.openCard({ kind: 'tabi', title: '1冊の旅', filename: `tabi-${b.id}.png`, sid: b.s || '', make: () => tabiImage(t, st, { hide: SK.hidden(), sn: sn() }),
+    text: () => `『${b.title}』を${b.done ? '読み終えた' : '読んでいる'}。${sn() ? `${sn()}で出会って${t.days > 0 ? `${t.days}日` : 'その日'}、` : ''}${t.move ? `移動読書${t.move}回` : `読書${t.n}回`} #本めぐり`,
+    onShared: () => queueAct({ k: 'tabi', sub: 'share', id: 'u' + Date.now() }) });
 }

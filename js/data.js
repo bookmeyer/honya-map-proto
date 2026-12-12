@@ -1,7 +1,7 @@
 // 本屋・図書館・ラリーのデータ。スタンプ（その店だけの絵柄）の見た目もここ
-import { DEMO_STORE } from './config.js?v=1.1.0';
-import { sleep, $, weekKey, prefOf, hash32, esc, todayISO, dist, NATIVE } from './util.js?v=1.1.0';
-import { S } from './state.js?v=1.1.0';
+import { DEMO_STORE } from './config.js?v=1.2.0';
+import { sleep, $, weekKey, prefOf, hash32, esc, todayISO, dist, NATIVE } from './util.js?v=1.2.0';
+import { S } from './state.js?v=1.2.0';
 
 export let STORES = [];
 export let RALLIES = [];
@@ -82,7 +82,7 @@ export function rebuild(base) {
   const libs = S.settings.showLib === false ? [] : LIBS;
   const have = new Set([...BASE, ...LIBS].map((s) => s.i));
   const adds = FIX.adds.filter((s) => !have.has(s.i) && (s.t !== 'l' || S.settings.showLib !== false)).map((s) => (s.k == null ? Object.assign(s, { k: around(s, s.t === 'l' ? LIBS : BASE) }) : s));
-  const all = [DEMO_STORE, ...BASE, ...libs, ...adds, ...S.custom.map((c) => Object.assign({}, c, { custom: 1 }))].filter((s) => !S.hidden[s.i]);
+  const all = [DEMO_STORE, ...BASE, ...libs, ...adds, ...S.custom.map((c) => Object.assign({}, c, { custom: 1 })), ...(S.pend || []).filter((p) => !p.to).map(pendStore)].filter((s) => !S.hidden[s.i]); // 確かめ中の店（v1.2.0）
   // 名前：この端末で直した名前 → 運営が直した名前（「名前を確認ずみ」）→ 地図データの名前
   const named0 = (s) => { const own = S.renames && S.renames[s.i]; const fx = FIX.rename.get(s.i); return own ? Object.assign({}, s, { n: own.n, fix: 1 }) : fx ? Object.assign({}, s, { n: fx, ov: 1 }) : s; };
   const named1 = (s) => { const r = named0(s); const mv = FIX.move.get(s.i); return mv ? Object.assign({}, r, { la: mv[0], lo: mv[1], mv: 1 }) : r; }; // 運営が直した場所（v0.36.6）
@@ -111,6 +111,23 @@ export const isFeat = (id) => { for (const v of FEAT.values()) if (v === id) ret
 export function search(q, limit = 20) {
   const words = q.trim().split(/[\s　]+/).filter(Boolean); if (!words.length) return [];
   return STORES.filter((s) => { const hay = (s.n || '') + ' ' + (s.a || s.aa || '') + ' ' + prefOf(s); /* 町名でもさがせる（v0.30.0） */ return words.every((w) => hay.includes(w)); }).slice(0, limit);
+}
+// 確かめ中の店（v1.2.0・案C・12/6 決定）：「地図にない本屋を知らせる」で送った店を、知らせた人の地図にだけすぐ出す。
+// スタンプ・本のカード・特典もすぐ使える。運営が載せたら（報告の番号の印 r が合ったら）、記録を正式な店に移して、ここからは消す（events.js）
+// 載らなかった店は、確かめ中のまま（12/12 決定：何も作らない）
+export const pendStore = (p) => Object.assign({ i: p.i, n: p.n, la: p.la, lo: p.lo, pend: 1, d0: p.d }, p.k === 'lib' ? { t: 'l' } : p.k === 'used' ? { u: 1 } : p.k === 'cafe' ? { bc: 1 } : {});
+export function addPending(p) { S.pend = S.pend || []; if (S.pend.some((x) => x.i === p.i)) return; S.pend.push(p); const st = pendStore(p); STORES.push(st); BYID.set(st.i, st); }
+// 正式に載った：その店の記録（来た日・スタンプ・本のカード・読書の本・限定の枠）を、正式な店の番号に移す
+export function movePending(uid, sid) {
+  const p = (S.pend || []).find((x) => x.i === uid); if (!p || p.to) return false;
+  p.to = sid;
+  S.visits.forEach((v) => { if (v.s === uid) v.s = sid; });
+  S.cards.forEach((c) => { if (c.s === uid) c.s = sid; });
+  (S.reading || []).forEach((b) => { if (b.s === uid) b.s = sid; });
+  if (S.stamps[uid]) { if (!S.stamps[sid] || String(S.stamps[uid].d) < String(S.stamps[sid].d)) S.stamps[sid] = S.stamps[uid]; delete S.stamps[uid]; }
+  for (const L of Object.values(S.evLog || {})) if (L && L.s && L.s[uid]) { if (!L.s[sid]) L.s[sid] = L.s[uid]; delete L.s[uid]; }
+  if (S.wants) S.wants = S.wants.map((w) => (w === uid ? sid : w));
+  return true;
 }
 export function addCustom(st) { S.custom.push(st); const full = Object.assign({}, st, { custom: 1 }); STORES.push(full); BYID.set(st.i, full); }
 export function hideStore(st) { S.hidden[st.i] = { d: todayISO(), n: st.n }; STORES = STORES.filter((s) => s.i !== st.i); BYID.delete(st.i); computeFeatured(); }

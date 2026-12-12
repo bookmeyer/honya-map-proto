@@ -1,10 +1,12 @@
 // 称号の一覧と、もらい方（v0.33.2）
 // 11/21 ぶっくまさん「称号の意味やどんな種類があるのかわからないという声がありました」
 // めぐり帳の「称号「○○」」と、称号の並びの「称号の一覧」から開く。種類ごとに、もらったもの・まだのもの（あといくつ）を全部見せる
-import { esc, APPX_READ } from './util.js?v=1.1.0';
-import { S } from './state.js?v=1.1.0';
-import * as G from './game.js?v=1.1.0';
-import { openModal, closeModal } from './ui.js?v=1.1.0';
+import { esc, APPX_READ } from './util.js?v=1.2.0';
+import { S } from './state.js?v=1.2.0';
+import * as G from './game.js?v=1.2.0';
+import { openModal, closeModal } from './ui.js?v=1.2.0';
+import { openTitleCard } from './cards_ui.js?v=1.2.0'; // もらった称号はいつでもカードに（v1.2.0）
+import { openInvite } from './invite.js?v=1.2.0';
 
 // 種類（kind）ごとのまとまり。unit：「あと○○」の単位
 const GROUPS = [
@@ -17,6 +19,7 @@ const GROUPS = [
   { kinds: [APPX_READ ? 'readDays' : 'reads', 'readMin', 'moveReads', 'done', 'sato'], h: '読書', how: '地図の「ここから読む」で読書の時間を記録したり、本を読み終えたり、本の里帰りをしたりすると、もらえます' + (APPX_READ ? '。読んだ日は、しおりをはさんだ日の数です（1日に何回読んでも1日。続けてでなくて大丈夫です）' : ''), unit: { readDays: '日', reads: '回', readMin: '分', moveReads: '回', done: '冊', sato: '回' } },
   { kinds: ['streak', 'pages'], h: '続ける・歩く', how: '毎週スタンプを押したり、歩いたり（100mで1ページ）すると、もらえます', unit: { streak: '週', pages: 'ページ' } },
   { kinds: ['mapfix', 'mapadd', 'mapall'], h: 'みんなの地図をよくする', how: '閉店・名前のまちがい・地図にない本屋を知らせて、運営が直すともらえます', unit: '店' },
+  { kinds: ['invites'], h: '友だちを誘う', how: 'あなたの合言葉で始めた人が、最初のスタンプを押すと1人です（設定・めぐり帳の「友だちを誘う」から）', unit: '人', invite: 1 },
   { kinds: ['look', 'rally', 'share'], h: 'そのほか', how: '本屋のページを見たり、ご当地ラリーをめぐったり、シェアしたりすると、もらえます', unit: { look: '店', rally: 'つ', share: '回' } },
   { kinds: ['early', 'hashigo', 'libbook'], h: 'かくれ称号', how: 'もらうまで、名前も条件もひみつです', unit: '', hidden: 1 },
 ];
@@ -24,7 +27,7 @@ const GROUPS = [
 export function openTitles() {
   const all = G.titles(); const st = G.stats(); const cur = G.currentTitle();
   const row = (t, unit0) => {
-    if (t.ok) return `<li class="ti ok"><span class="ti-n">🏅 ${esc(t.name)}</span><span class="ti-c">${esc(t.need)}</span></li>`;
+    if (t.ok) return `<li class="ti ok"><span class="ti-n">🏅 ${esc(t.name)}</span><span class="ti-c">${esc(t.need)}</span><button type="button" class="btn small ti-card" data-tcard="${esc(t.id)}">カード</button></li>`; // v1.2.0：いつでもカードに
     if (t.hidden) return '<li class="ti"><span class="ti-n">？？？（ひみつ）</span><span class="ti-c">もらうとわかります</span></li>'; // かくれ称号（v0.34.0）
     const unit = unit0 && typeof unit0 === 'object' ? (unit0[t.kind] || '') : (unit0 || '');
     const left = t.kind ? Math.max(0, t.n - (st[t.kind] ?? 0)) : 0;
@@ -35,7 +38,7 @@ export function openTitles() {
     const list = all.filter((t) => g.kinds.includes(t.kind)).sort((a, b) => (g.kinds.indexOf(a.kind) - g.kinds.indexOf(b.kind)) || (a.n - b.n)); list.forEach((t) => used.add(t.id)); // 種類ごと・少ない順（v0.34.0）
     if (!list.length) return '';
     const got = list.filter((t) => t.ok).length;
-    return `<section class="ti-g"><h3>${esc(g.h)}<small>${got}／${list.length}</small></h3><p class="muted small">${esc(g.how)}</p><ul class="ti-l">${list.map((t) => row(t, g.unit)).join('')}</ul></section>`;
+    return `<section class="ti-g"><h3>${esc(g.h)}<small>${got}／${list.length}</small></h3><p class="muted small">${esc(g.how)}${g.invite ? '　<button type="button" class="linkish" data-ti-invite>友だちを誘う ›</button>' : ''}</p><ul class="ti-l">${list.map((t) => row(t, g.unit)).join('')}</ul></section>`;
   }).join('');
   const rally = all.filter((t) => !used.has(t.id));
   if (rally.length) body += `<section class="ti-g"><h3>ご当地ラリー<small>${rally.filter((t) => t.ok).length}／${rally.length}</small></h3><p class="muted small">ラリーの店をすべてめぐると、そのラリーの称号がもらえます（「ラリー」のタブから）</p><ul class="ti-l">${rally.map((t) => row(t, '')).join('')}</ul></section>`;
@@ -48,4 +51,6 @@ export function openTitles() {
     <div class="ti-all">${body}</div>
     <div class="actions"><button class="btn primary wide" id="ti-close">閉じる</button></div>`);
   document.getElementById('ti-close').onclick = closeModal;
+  document.querySelectorAll('#modal-box [data-tcard]').forEach((b) => { b.onclick = () => { const t = all.find((x) => x.id === b.dataset.tcard); if (t) openTitleCard(t); }; });
+  document.querySelectorAll('#modal-box [data-ti-invite]').forEach((b) => { b.onclick = () => openInvite(); });
 }

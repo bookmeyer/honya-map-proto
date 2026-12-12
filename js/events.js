@@ -5,10 +5,10 @@
 // 読書と使い方の記録（v0.25.0）：読書の日時・長さ・読んだ場所の種類・移動読書の距離など。本の名前・位置は送らない（queueAct）
 // サーバーに届かないときは、前回読んだ設定で動く。スタンプはいつでも押せる
 // 特典（v1.1.0・サーバー 1.17.0）：特典の番号・対象の本・言葉・期間だけを受け取る（リンクは受け取らない）。対象かどうかはアプリの中で決め、サーバーには何も送らない（gift.js）
-import { EVENTS_API, APP_VER, ACT_SINCE, MEET_SINCE, ATTR_SINCE, VIA_SINCE, COUNT_SINCE } from './config.js?v=1.1.0';
-import { $, emit, prefOf, todayISO, on, openedVia, openedViaOS } from './util.js?v=1.1.0';
-import { S, save } from './state.js?v=1.1.0';
-import { isLib, setFixes } from './data.js?v=1.1.0';
+import { EVENTS_API, APP_VER, ACT_SINCE, MEET_SINCE, ATTR_SINCE, VIA_SINCE, COUNT_SINCE, INVITE_SINCE } from './config.js?v=1.2.0';
+import { $, emit, prefOf, todayISO, on, openedVia, openedViaOS } from './util.js?v=1.2.0';
+import { S, save } from './state.js?v=1.2.0';
+import { isLib, setFixes, movePending, rebuild } from './data.js?v=1.2.0';
 
 export const EV = { list: [], permitted: new Set(), cards: new Set(), gifts: [], ok: false, at: 0 };
 const CACHE_KEY = 'meguri_events_v1';
@@ -52,7 +52,7 @@ function applyFixes(f) {
   // 管理画面で足した店（v0.18.0）：店番号は s＋番号・名前・場所（日本のなか）・住所・県・古書店（u）・図書館（t）
   const inJP = (la, lo) => typeof la === 'number' && typeof lo === 'number' && la >= 20 && la <= 46.5 && lo >= 122 && lo <= 154.5;
   const adds = ok && Array.isArray(f.add) ? f.add.filter((s) => s && typeof s.i === 'string' && /^s\d{1,9}$/.test(s.i) && typeof s.n === 'string' && s.n.trim() && inJP(s.la, s.lo)).slice(0, 5000)
-    .map((s) => Object.assign({ i: s.i, n: s.n.trim().slice(0, 80), la: s.la, lo: s.lo, srv: 1 }, typeof s.a === 'string' ? { a: s.a.slice(0, 200) } : {}, typeof s.p === 'string' ? { p: s.p.slice(0, 10) } : {}, s.u === 1 ? { u: 1 } : {}, s.t === 'l' ? { t: 'l' } : {}, s.bc === 1 ? { bc: 1 } : {})) : []; // bc：ブックカフェ（11/27・サーバー 1.16.3）
+    .map((s) => Object.assign({ i: s.i, n: s.n.trim().slice(0, 80), la: s.la, lo: s.lo, srv: 1 }, typeof s.a === 'string' ? { a: s.a.slice(0, 200) } : {}, typeof s.p === 'string' ? { p: s.p.slice(0, 10) } : {}, s.u === 1 ? { u: 1 } : {}, s.t === 'l' ? { t: 'l' } : {}, s.bc === 1 ? { bc: 1 } : {}, typeof s.r === 'string' && /^[0-9a-f]{16}$/.test(s.r) ? { r: s.r } : {})) : []; // bc：ブックカフェ（11/27・サーバー 1.16.3） // r：報告の印（サーバー 1.17.0〜。12/12 写し忘れで開拓者のお礼が出なかったのを直した）
   const hide = ok && Array.isArray(f.hide) ? f.hide.filter((x) => typeof x === 'string' && STORE_ID.test(x)).slice(0, 5000) : []; // お店の希望で地図から外した店（v0.26.0）
   // 場所を直した店（v0.36.6・サーバー 1.13.0）：{ 店番号: [緯度, 経度] }
   const move = new Map();
@@ -62,19 +62,27 @@ function applyFixes(f) {
   if (ok && f.pause && typeof f.pause === 'object' && !Array.isArray(f.pause)) for (const [k, v] of Object.entries(f.pause)) if (STORE_ID.test(k) && typeof v === 'string' && pause.size < 5000) pause.set(k, /^\d{4}-\d{2}$/.test(v) ? v : 1);
   if (ok && f.type && typeof f.type === 'object' && !Array.isArray(f.type)) for (const [k, v] of Object.entries(f.type)) if (STORE_ID.test(k) && ['book', 'used', 'both', 'cafe', 'lib', 'none'].includes(v) && typeAll.size < 5000) { typeAll.set(k, v); if (v === 'none') hide.push(k); else type.set(k, v); }
   if (setFixes(closed, rename, adds, hide, move, pause, type)) emit('fixes');
-  creditReports(closed, rename, hide, adds, move, pause, typeAll);
+  creditReports(closed, rename, hide, adds, move, pause, typeAll).catch(() => {});
 }
 // ---- 地図守り・開拓者（v0.26.0。ぶっくまさん 11/19「むしろみんなで作り上げたい」）：自分の報告が、みんなの地図の直しになったら ----
 // この端末が送った報告（S.reported）と、運営が直したもの（fixes）を照らし合わせる。1つにつき1回だけ、ページのおまけ
-function creditReports(closed, rename, hide, adds, move = new Map(), pause = new Map(), type = new Map()) {
+// 報告の番号 → サーバーと同じ印（SHA-256(「meguri-report|」＋番号) の頭16字。サーバー lib/stores.php の store_report_tag）
+async function reportTag(id) { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('meguri-report|' + id)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 16); } catch (e) { return ''; } }
+async function creditReports(closed, rename, hide, adds, move = new Map(), pause = new Map(), type = new Map()) {
   const rep = Array.isArray(S.reported) ? S.reported : []; if (!rep.length) return;
   S.mapFix = S.mapFix || {}; S.mapAdd = S.mapAdd || {}; let fix = 0, add = 0;
   const cl = new Set([...closed, ...hide]);
   for (const r of rep) {
     if ((r.k === 'closed' && cl.has(r.s)) || (r.k === 'rename' && rename.has(r.s)) || (r.k === 'moved' && move.has(r.s)) || (r.k === 'pause' && pause.has(r.s)) || (r.k === 'type' && type.has(r.s))) { if (!S.mapFix[r.s]) { S.mapFix[r.s] = todayISO(); fix++; } }
-    if (r.k === 'add' && typeof r.la === 'number') { const a = adds.find((x) => Math.abs(x.la - r.la) < 0.0015 && Math.abs(x.lo - r.lo) < 0.0018); if (a && !S.mapAdd[a.i]) { S.mapAdd[a.i] = todayISO(); add++; } }
   }
-  if (fix || add) { save(); emit('map-credit', { fix, add }); }
+  // 地図にない店（v1.2.0・12/6 決定）：場所ではなく、報告の番号の印で照らし合わせる（場所を直して載せても「自分が知らせた店」とわかる。150m の縛りはなくした）
+  const addReps = rep.filter((r) => r.k === 'add' && /^u\d{1,16}$/.test(r.s || '')); let moved = 0;
+  if (addReps.length && adds.some((a) => typeof a.r === 'string')) {
+    for (const r of addReps) if (!r.h) r.h = await reportTag(r.s);
+    const byTag = new Map(adds.filter((a) => typeof a.r === 'string').map((a) => [a.r, a]));
+    for (const r of addReps) { const a = r.h && byTag.get(r.h); if (!a) continue; if (!S.mapAdd[a.i]) { S.mapAdd[a.i] = todayISO(); add++; } if (movePending(r.s, a.i)) moved++; }
+  }
+  if (fix || add || moved) { save(); if (moved) { rebuild(); emit('fixes'); } if (fix || add) emit('map-credit', { fix, add, moved }); }
 }
 let evSeq = 0; // 読むのが重なったら、いちばん新しい返事だけ使う（v0.16.0：参加コードを変えた直後に、前の返事で上書きされることがあった）
 export async function loadEvents() {
@@ -250,7 +258,15 @@ export function queueAct(it) {
 // 開店した／自分の本屋で読んだ（shop・open／read）・日記を書いた（diary・1日1回）。日記の文・本の名前・店の名前・場所は送らない。ポリシー 2026-11-26 に同意した人だけ
 export function countAct(k, id, sub = '') { if (String(S.settings.policy || '') < COUNT_SINCE) return; queueAct(sub ? { k, id, sub } : { k, id }); }
 // その日に開いた（1日1回）。使っている人の数を出すため。中身はない
-export function noteOpen() { if (!actOk()) return; const d = todayISO(); if (S.settings.openDay === d) return; S.settings.openDay = d; const pv = String(S.settings.policy || ''); queueAct(pv >= VIA_SINCE ? { k: 'open', id: 'o' + d, sub: pv >= COUNT_SINCE ? openedViaOS() : openedVia() } : { k: 'open', id: 'o' + d }); } // スマホの種類（iPhone・Android）は、ポリシー 2026-11-26 に同意した人だけ（v0.39.0・サーバー 1.15.0） // どこで開いたか（v0.33.0・サーバー 1.9.8 から残す。前のサーバーは読み捨てる）
+// アイコンの種類（v1.2.0・サーバー 1.19.0。12/12 ぶっくまさん「みんなどのアイコンを使ってるか集計したい。人気ないやつを外すため」）
+// 送るのは絵の名前の頭6字か photo（自分の写真）か none（なし）だけ。写真そのものは送らない。1日1回と、替えたとき。ポリシー 2026-12-12 に同意した人だけ
+export const avatarCode = () => (S.settings.avatar ? String(S.settings.avatarKind || 'photo').slice(0, 6) : 'none');
+export function noteAvatar(changed = false) {
+  if (!actOk() || String(S.settings.policy || '') < INVITE_SINCE) return;
+  const d = todayISO(); if (!changed && S.settings.avDay === d) return; S.settings.avDay = d;
+  queueAct({ k: 'avatar', id: changed ? 'a' + Date.now().toString(36) : 'a' + d, sub: avatarCode() });
+}
+export function noteOpen() { noteAvatar(); if (!actOk()) return; const d = todayISO(); if (S.settings.openDay === d) return; S.settings.openDay = d; const pv = String(S.settings.policy || ''); queueAct(pv >= VIA_SINCE ? { k: 'open', id: 'o' + d, sub: pv >= COUNT_SINCE ? openedViaOS() : openedVia() } : { k: 'open', id: 'o' + d }); } // スマホの種類（iPhone・Android）は、ポリシー 2026-11-26 に同意した人だけ（v0.39.0・サーバー 1.15.0） // どこで開いたか（v0.33.0・サーバー 1.9.8 から残す。前のサーバーは読み捨てる）
 // 読書は、送るときに記録から作る（しおりをはさんだ所の位置が押したあとに届いて、読んだ場所の種類が決まることがあるため。reading.js の p1wait）
 const actWaiting = (x) => x.k === 'read' && (S.reads || []).some((r) => r.id === x.id && r.p1wait && Date.now() - r.t1 < 180000);
 // 待っていない分だけ送る。送れた分を消す（送っているあいだに足された記録は残す）

@@ -1,30 +1,31 @@
 // 本のカード：本と出会った（バーコード・書名でさがす・名前）→ カードの画面
-import { PG } from './config.js?v=1.1.0';
-import { esc, icon, $, fmtDate, todayISO, emit } from './util.js?v=1.1.0';
-import { S } from './state.js?v=1.1.0';
-import { sfx, haptic } from './audio.js?v=1.1.0';
-import { POS } from './position.js?v=1.1.0';
-import { placeWord, isLib, BYID } from './data.js?v=1.1.0';
-import * as G from './game.js?v=1.1.0';
-import * as E from './events.js?v=1.1.0';
-import { cardImage, shareBlob } from './share.js?v=1.1.0';
-import * as R from './reading.js?v=1.1.0';
-import { openModal, closeModal, searchBook, scanIsbn, stopScan, toast, refreshHud, setSub, switchView, confirmBox } from './ui.js?v=1.1.0';
-import { applyMapStates, openSheet } from './map_ui.js?v=1.1.0';
-import { afterCard } from './myshop_ui.js?v=1.1.0'; // 自分の本屋（v0.39.0）
-import { giftBox } from './gift.js?v=1.1.0'; // 特典を受け取るボタン（v1.1.0）
+import { PG } from './config.js?v=1.2.0';
+import { esc, icon, $, fmtDate, todayISO, emit } from './util.js?v=1.2.0';
+import { S } from './state.js?v=1.2.0';
+import { sfx, haptic } from './audio.js?v=1.2.0';
+import { POS } from './position.js?v=1.2.0';
+import { placeWord, isLib, BYID } from './data.js?v=1.2.0';
+import * as G from './game.js?v=1.2.0';
+import * as E from './events.js?v=1.2.0';
+import { cardImage, shareBlob } from './share.js?v=1.2.0';
+import { tailText, countShare } from './invite.js?v=1.2.0'; // 画像に合言葉が入るときは、文面に合言葉とリンク（v1.2.0）
+import * as R from './reading.js?v=1.2.0';
+import { openModal, closeModal, searchBook, scanIsbn, stopScan, toast, refreshHud, setSub, switchView, confirmBox } from './ui.js?v=1.2.0';
+import { applyMapStates, openSheet } from './map_ui.js?v=1.2.0';
+import { afterCard } from './myshop_ui.js?v=1.2.0'; // 自分の本屋（v0.39.0）
+import { giftBox } from './gift.js?v=1.2.0'; // 特典を受け取るボタン（v1.1.0）
+import * as SK from './sharekit.js?v=1.2.0'; // シェアの1タップ・名前を隠す・合言葉とリンク（v1.2.0）
 
 // ---------- カード ----------
 // カードをシェアする（v0.23.0：カードができた画面からも。テストプレイの声「この書店でこの本を買いました、を共有したい」・ぶっくまさん「シェアしやすい形が良い」）
 // イベントの店で出会った本は、イベントのハッシュタグも入れる（スタンプのシェアと同じ）。アプリのURLは、まだ入れない（決まった方だけに見せている時期）
-async function shareCard(c, out) {
-  try {
-    const st = BYID.get(c.s), fr = E.storeFrame(c.s); // スタンプを押したイベント＋いま開催中で、この店が対象のイベント
-    const evTags = st ? E.liveEvents().filter((e) => E.isTarget(e, st)).map((e) => e.hashtag || '') : [];
-    const tags = [...new Set(['#本めぐり', ...[(fr && fr.hashtag) || '', ...evTags].join(' ').split(/\s+/).filter(Boolean)])].join(' ');
-    const blob = await cardImage(c, { tags }); const r = await shareBlob(blob, `card-${c.d}.png`, c.title, `${c.sn}で『${c.title}』と出会った ${tags}`);
-    if (r !== 'cancel') { G.noteShare('card', c.s, r); toast(r === 'saved' ? '画像を保存しました' : 'シェアしました', 'ok'); }
-  } catch (e) { if (out) out.innerHTML = '<p class="muted small">画像にできませんでした（表紙の画像が外部のため、ブラウザが書き出しを止めることがあります）。</p>'; }
+// ほかのカードと同じ「保存・シェア」の画面で（画像を見ながら「お店の名前を隠す」「合言葉とリンクを入れる」を選べる。隠すと「ある本屋さん」・12/12 ぶっくまさん「選べますか」）
+function shareCard(c) {
+  const st = BYID.get(c.s), fr = E.storeFrame(c.s); // スタンプを押したイベント＋いま開催中で、この店が対象のイベント
+  const evTags = st ? E.liveEvents().filter((e) => E.isTarget(e, st)).map((e) => e.hashtag || '') : [];
+  const tags = [...new Set(['#本めぐり', ...[(fr && fr.hashtag) || '', ...evTags].join(' ').split(/\s+/).filter(Boolean)])].join(' ');
+  const sn = () => (SK.hidden() ? SK.someName(st) : c.sn);
+  SK.openCard({ kind: 'card', title: '本のカード', filename: `card-${c.d}.png`, sid: c.s, make: () => cardImage(c, { tags, sn: sn() }), text: () => `${sn()}で『${c.title}』と出会った ${tags}` });
 }
 export function startCard(st) {
   openModal(`<h2>この${placeWord(st)}で本と出会った</h2><p class="hint">${esc(st.n)}${isLib(st) ? '　借りた本も、裏のバーコードで読めます' : ''}</p>

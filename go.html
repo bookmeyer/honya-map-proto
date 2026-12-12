@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>本の旅への誘い状｜本めぐり</title>
+<meta name="description" content="本屋さんと図書館をめぐって、スタンプを集める地図アプリ「本めぐり」。合言葉で始めると、7日間の特典つきです。">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="本の旅への誘い状が届いています｜本めぐり">
+<meta property="og:description" content="本屋さんめぐりを、遊びにしよう。合言葉で始めると、7日間の特典つきです。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="本めぐり">
+<meta property="og:url" content="https://meguri.tsunagubooks.com/go">
+<meta property="og:image" content="https://meguri.tsunagubooks.com/ogp-invite.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon-192.png?v=4">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+P+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<!-- 招待ページ（v1.2.0・12/12 依頼文 ④）。リンクは https://meguri.tsunagubooks.com/go?i=単語の番号-単語の番号-数字2けた（例 50-38-57）。
+     アプリが入っていて、リンクの印（.well-known）が通っていれば、このページは開かずにアプリが開く。
+     iPhone：合言葉をコピーしてから App Store へ（最初の画面で貼る）。Android：Google Play へ（合言葉はストアの印 referrer で渡る）。パソコン：QR とストアのボタン。
+     誘った人の名前は出さない（名前はサーバーに送っていないので、リンクにも入れない） -->
+<style>
+  :root { --ink: #3A3330; --cream: #FFFDF6; --red: #D95B3C; --teal: #2E9E96; --gray: #8A8274; --sand: #F6EFDF; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #F3EDE2; color: var(--ink); font: 500 16px/1.7 "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif; }
+  main { max-width: 460px; min-height: 100vh; margin: 0 auto; background: var(--cream); padding: 22px 22px 18px; display: flex; flex-direction: column; }
+  .logo { display: flex; justify-content: center; margin-top: 4px; }
+  .logo span { background: var(--ink); color: #FFFDF6; font-family: "Mochiy Pop P One", sans-serif; font-size: 18px; padding: 5px 18px; border-radius: 999px; }
+  .from { text-align: center; font-size: 16px; font-weight: 700; margin: 18px 0 0; line-height: 1.7; }
+  h1 { text-align: center; font-family: "Mochiy Pop P One", sans-serif; font-weight: 400; font-size: 25px; line-height: 1.5; margin: 6px 0 0; }
+  .aikotoba { margin-top: 16px; border: 3px dashed var(--red); border-radius: 16px; padding: 12px 14px; text-align: center; background: #FFF6F0; }
+  .aikotoba .k { font-size: 13px; font-weight: 700; color: var(--gray); letter-spacing: 2px; }
+  .aikotoba .v { font-family: "Mochiy Pop P One", sans-serif; font-size: 30px; color: var(--red); letter-spacing: 1px; margin-top: 2px; word-break: keep-all; line-height: 1.4; }
+  button, a.btn { font: inherit; cursor: pointer; }
+  .copy { margin-top: 8px; background: var(--red); color: #fff; border: 0; font-size: 15px; font-weight: 900; padding: 8px 24px; border-radius: 999px; }
+  .bonus { margin: 10px 0 0; text-align: center; font-size: 14px; font-weight: 700; line-height: 1.7; }
+  .bonus b { color: var(--teal); }
+  .bonus small { font-size: 12px; color: var(--gray); }
+  .nw { white-space: nowrap; } /* せまい画面では「になります」「ふたりに称号」の前で折る */
+  .store { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+  a.btn { display: block; width: 100%; background: var(--ink); color: #fff; border-radius: 14px; padding: 12px 0; text-align: center; text-decoration: none; border: 0; }
+  a.btn .s { display: block; font-size: 12px; opacity: .8; font-weight: 700; }
+  a.btn .b { display: block; font-size: 19px; font-weight: 900; letter-spacing: 1px; }
+  .qr { display: none; margin: 14px auto 0; text-align: center; }
+  .qr svg { width: 180px; height: 180px; background: #fff; padding: 8px; border-radius: 12px; }
+  .qr p { margin: 4px 0 0; font-size: 13px; color: var(--gray); font-weight: 700; }
+  .steps { margin-top: 16px; background: var(--sand); border-radius: 14px; padding: 12px 14px; }
+  .steps h2 { font-size: 14px; font-weight: 900; color: var(--gray); margin: 0 0 4px; }
+  .step { display: flex; gap: 9px; align-items: flex-start; margin-top: 6px; }
+  .step .n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--teal); color: #fff; font-size: 13px; font-weight: 900; display: flex; align-items: center; justify-content: center; margin-top: 2px; }
+  .step .t { font-size: 14.5px; font-weight: 700; line-height: 1.55; }
+  .step .t small { display: block; font-size: 12.5px; color: var(--gray); }
+  .foot { margin-top: auto; text-align: center; padding-top: 18px; }
+  .foot a { font-size: 12.5px; color: var(--gray); font-weight: 700; }
+  .foot .brand { font-size: 12px; color: var(--gray); margin-top: 8px; font-weight: 700; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 18px; border-radius: 999px; font-weight: 700; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.on { opacity: 1; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo"><span>本めぐり</span></div>
+  <p class="from" id="from">本の旅への誘い状が届いています</p>
+  <h1>本屋さんめぐりを、<br>遊びにしよう。</h1>
+
+  <div class="aikotoba" id="ak" hidden>
+    <div class="k">あいことば</div>
+    <div class="v" id="code"></div>
+    <button class="copy" id="copy" type="button">コピーする</button>
+  </div>
+  <p class="bonus" id="bonus" hidden>アプリの最初の画面でこの合言葉を入れると、<br><b class="nw">7日間、ボーナスタイム（ページが2倍）</b><span class="nw">になります</span><br><small>（スタンプと本のカードでもらえるページ）</small></p>
+
+  <div class="store">
+    <a class="btn" id="ios" href="https://apps.apple.com/jp/app/id6838997448"><span class="s">iPhoneの方</span><span class="b">App Store で手に入れる</span></a>
+    <a class="btn" id="and" href="https://play.google.com/store/apps/details?id=com.tsunagubooks.meguri"><span class="s">Androidの方</span><span class="b">Google Play で手に入れる</span></a>
+  </div>
+  <div class="qr" id="qr"><div id="qr-svg"></div><p>スマホのカメラで読み取ると、このページがスマホで開きます</p></div>
+
+  <section class="steps">
+    <h2>はじめかた</h2>
+    <div class="step"><span class="n">1</span><span class="t">アプリを入れる</span></div>
+    <div class="step" id="st2" hidden><span class="n">2</span><span class="t">最初の画面に合言葉を貼る<small>さっきコピーしたものをそのまま</small></span></div>
+    <div class="step"><span class="n" id="st3n">3</span><span class="t">近くの本屋さんか図書館でスタンプ<small id="st3s">ここで招待が成立。ふたりに記念が残ります</small></span></div>
+  </section>
+
+  <div class="foot">
+    <a href="./">アプリを入れられない方はこちら（ブラウザ版）</a>
+    <div class="brand">本めぐり｜本をつなぐ株式会社</div>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+<script type="module" src="js/go.js?v=1.2.0"></script>
+</body>
+</html>

@@ -16,11 +16,11 @@ const TEST_API = 'https://tsunagubooks.com/meguri-test/api/';
 const PROD_API = 'https://tsunagubooks.com/meguri/api/';
 const PUSH = process.argv.includes('--push');
 
-const KEEP = (f) => /^(index|howto|privacy|terms|join|contact)\.html$/.test(f) || /^(sw\.js|manifest\.webmanifest|ogp\.png|icon-[a-z0-9-]+\.png|apple-touch-icon\.png)$/.test(f) || /^(css|js|data)\//.test(f);
+const KEEP = (f) => /^(index|howto|privacy|terms|join|contact|go)\.html$/.test(f) || /^(sw\.js|manifest\.webmanifest|ogp(-invite)?\.png|icon-[a-z0-9-]+\.png|apple-touch-icon\.png)$/.test(f) || /^(css|js|data)\//.test(f);
 const files = execSync('git ls-files', { cwd: SRC, encoding: 'utf8' }).split('\n').filter(Boolean).filter(KEEP);
-for (const f of ['join.html', 'contact.html']) if (!files.includes(f) && fs.existsSync(path.join(SRC, f))) files.push(f); // 窓口のページ（v0.37.0。まだ git に入っていないとき）
+for (const f of ['join.html', 'contact.html', 'go.html', 'ogp-invite.png']) if (!files.includes(f) && fs.existsSync(path.join(SRC, f))) files.push(f); // 窓口のページ（v0.37.0。まだ git に入っていないとき）
 // まだ git に入っていない新しい部品（js/*.js など）も写す
-for (const d of ['js', 'css']) for (const f of fs.readdirSync(path.join(SRC, d))) { const r = `${d}/${f}`; if (!files.includes(r) && fs.statSync(path.join(SRC, r)).isFile()) files.push(r); }
+for (const d of ['js', 'css', 'data']) for (const f of fs.readdirSync(path.join(SRC, d))) { const r = `${d}/${f}`; if (!files.includes(r) && fs.statSync(path.join(SRC, r)).isFile()) files.push(r); }
 
 const BAND = '<div id="test-band" style="position:fixed;left:0;right:0;top:0;z-index:9999;background:#C1121F;color:#fff;font:700 11px/1.7 sans-serif;text-align:center;pointer-events:none;padding-top:env(safe-area-inset-top)">テスト版（本番ではありません・記録はテスト用のサーバーへ）</div>';
 const noindex = (s) => s.replace(/<head>/i, '<head>\n<meta name="robots" content="noindex, nofollow">').replace(/^.*<link rel="canonical"[^>]*>\s*\n/m, '');
@@ -28,6 +28,8 @@ const TRANSFORM = {
   'js/config.js': (s) => { if (!s.includes(`'${PROD_API}'`)) throw new Error('config.js に本番の送り先が見つかりません（書きかえ方を見直してください）'); return s.replace(`'${PROD_API}'`, `'${TEST_API}'`); },
   'index.html': (s) => noindex(s).replace(/(<body[^>]*>)/i, `$1\n${BAND}`),
   'howto.html': noindex, 'privacy.html': noindex, 'terms.html': noindex, 'join.html': noindex, 'contact.html': noindex,
+  // テスト版は、更新の帯を待たずに、すぐ新しくする（開き直せば新しくなる。12/12）
+  'js/main.js': (s) => { const a = "$('#update').hidden = false;"; if (!s.includes(a)) throw new Error('main.js の更新の帯の行が見つかりません'); return s.replace(a, "wantReload = true; w.postMessage('skip'); return; /* テスト版：すぐ新しくする */"); },
   'manifest.webmanifest': (s) => s.replace(/"name":\s*"[^"]*"/, '"name": "本めぐりテスト"').replace(/"short_name":\s*"[^"]*"/, '"short_name": "テスト版"'),
   // テスト版だけのダミーデータ（?dummy=1。v0.35.2〜・tools/test_dummy.js）
   'js/shops.js': (s) => DUMMY.patchShops(s),
@@ -50,6 +52,19 @@ fs.writeFileSync(path.join(DST, 'data/dummy_shops.json'), DUMMY.shopsJSON);
 fs.writeFileSync(path.join(DST, 'js/dummy_widgets.js'), DUMMY.widgetsJS);
 fs.writeFileSync(path.join(DST, 'README.md'), '# 本めぐり テスト版\n\n本番（https://meguri.tsunagubooks.com/）に出す前に確かめるための、テスト版です。記録はテスト用のサーバーに送ります。\nこの中身は `tools/deploy_test.js` で作っています。ここを直接直さないでください。\n');
 fs.writeFileSync(path.join(DST, '.nojekyll'), '');
+
+// 送るたびに、部品の版の印（?v=1.2.0）を ?v=1.2.0-t（送った時刻）に変える（12/12）
+// 版の番号が同じままだと、前に開いた人のブラウザ（覚えた部品・10分の覚え）が古い部品を使い続けて、直しが届かなかった
+{
+  const appVer = (fs.readFileSync(path.join(SRC, 'js/config.js'), 'utf8').match(/APP_VER = '([^']*)'/) || [])[1];
+  if (!appVer) throw new Error('config.js の APP_VER が見つかりません');
+  const tv = `${appVer}-t${new Date().toISOString().replace(/\D/g, '').slice(0, 12)}`;
+  const re = new RegExp('\\?v=' + appVer.replace(/\./g, '\\.') + '(?![\\d.])', 'g');
+  let n = 0;
+  const stamp = (d, base = '') => { for (const nm of fs.readdirSync(d)) { if (nm === '.git') continue; const p = path.join(d, nm); if (fs.statSync(p).isDirectory()) { stamp(p); continue; } if (!/\.(js|html|css|webmanifest)$/.test(nm)) continue; const s0 = fs.readFileSync(p, 'utf8'); let s1 = s0.replace(re, () => { n++; return `?v=${tv}`; }); if (nm === 'sw.js' && d === DST) { const a = `const V = '${appVer}';`; if (!s1.includes(a)) throw new Error('sw.js の V の行が見つかりません'); s1 = s1.replace(a, `const V = '${tv}';`); } if (s1 !== s0) fs.writeFileSync(p, s1); } };
+  stamp(DST);
+  console.log(`部品の版の印：?v=${tv}（${n}か所）`);
+}
 
 // 本番の送り先が残っていないか（残っていたら送らない）
 const bad = [];

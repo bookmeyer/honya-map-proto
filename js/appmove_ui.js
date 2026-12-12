@@ -4,12 +4,12 @@
 // 12/1 ぶっくまさん「その案で良いです」＋「『アプリ版のみ』の機能の部分に『アプリ版に移行する』とあればよい」→ 日記と自分の本屋の案内にボタン
 // 記録を移すのは、前からある引き継ぎコード（transfer_ui.js）。アプリで受け取ると、称号「アプリへお引っ越し」と +100ページ（moveReward）
 // アプリ版（NATIVE）では何も出さない
-import { STORE_IOS, STORE_AND } from './config.js?v=1.1.0';
-import { esc, mobileOS, NATIVE, todayISO, isStandalone } from './util.js?v=1.1.0';
-import { S, save } from './state.js?v=1.1.0';
-import { openModal, closeModal } from './ui.js?v=1.1.0';
-import { openGiveCode, MOVE_PG } from './transfer_ui.js?v=1.1.0';
-import { showBand, hideBand } from './start_ui.js?v=1.1.0';
+import { STORE_IOS, STORE_AND } from './config.js?v=1.2.0';
+import { esc, mobileOS, NATIVE, todayISO, isStandalone } from './util.js?v=1.2.0';
+import { S, save } from './state.js?v=1.2.0';
+import { openModal, closeModal } from './ui.js?v=1.2.0';
+import { openGiveCode, MOVE_PG } from './transfer_ui.js?v=1.2.0';
+import { showBand, hideBand } from './start_ui.js?v=1.2.0';
 
 // ホーム画面のアイコンから開いている人（もう「アプリを入れた」と思っている人が多い）には、ひとこと足す（v0.39.3・12/1 ぶっくまさん「『ブラウザ版』ってすでにホーム版の人はわかるの？」→「お願いします」）
 export const HOME_WEB = () => !NATIVE && isStandalone();

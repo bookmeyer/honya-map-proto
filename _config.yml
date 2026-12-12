@@ -1,0 +1,2 @@
+# GitHub Pages：アプリのリンクの印（.well-known）を出す（tools/make_links.js・v1.2.0）
+include: [".well-known"]
