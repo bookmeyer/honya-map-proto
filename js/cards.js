@@ -6,7 +6,7 @@ import { prefOf, todayISO } from './util.js?v=1.2.0';
 import { S } from './state.js?v=1.2.0';
 import { BYID, stampSVG } from './data.js?v=1.2.0';
 import { ensureStampData } from './shops.js?v=1.2.0';
-import { invFooter } from './share.js?v=1.2.0';
+import { invFooter, invCode } from './share.js?v=1.2.0';
 import * as G from './game.js?v=1.2.0';
 import * as J from './journey.js?v=1.2.0';
 
@@ -22,7 +22,7 @@ function base() { const cv = document.createElement('canvas'); cv.width = W; cv.
 function pill(g, x, y, text) { g.font = `30px ${DISP}`; const w = g.measureText(text).width + 52; g.fillStyle = INK; rrect(g, x, y, w, 58, 29); g.fill(); g.fillStyle = '#FFFFFF'; g.textAlign = 'left'; g.fillText(text, x + 26, y + 40); return w; }
 // 紙ふぶきのような小さな飾り（毎回同じ並び）
 function sprinkle(g, seed, area, avoid = null) { let h = seed >>> 0 || 7; const rnd = () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0) / 4294967296); const C = [SHU, '#FFD447', '#2F9BFF', '#4FC07A', '#FF7AB6']; for (let i = 0, k = 0; i < 26 && k < 200; k++) { const x = area[0] + rnd() * (area[2] - area[0]), y = area[1] + rnd() * (area[3] - area[1]); if (avoid && x > avoid[0] && x < avoid[2] && y > avoid[1] && y < avoid[3]) continue; if (x < 250 && y < 140) continue; i++; g.save(); g.translate(x, y); g.rotate(rnd() * Math.PI); g.fillStyle = C[i % C.length]; g.globalAlpha = 0.85; if (i % 3) g.fillRect(-7, -3, 14, 6); else { g.beginPath(); g.arc(0, 0, 5, 0, Math.PI * 2); g.fill(); } g.restore(); } }
-function footer(g, tags = '#本めぐり') { invFooter(g, W, H, { base: H - 70, mx: 72, logo: 30, small: 26, psmall: 22, tags }); } // 合言葉の札（v1.2.0・share.js）
+function footer(g, tags = '#本めぐり') { invFooter(g, W, H, { base: invCode() ? H - 66 : H - 70, mx: 72, logo: 30, small: 26, psmall: 22, tags }); } // 合言葉の札（v1.2.0・share.js）
 async function avatar(g, x, y, r) { const a = S.settings.avatar; if (!a) return; try { const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = a; }); g.save(); g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.clip(); g.drawImage(im, x - r, y - r, r * 2, r * 2); g.restore(); g.lineWidth = 6; g.strokeStyle = SHU; g.beginPath(); g.arc(x, y, r + 3, 0, Math.PI * 2); g.stroke(); } catch (e) {} }
 // スタンプの絵（隠すときは名前の帯と店の写真を出さない）
 async function stampPic(st, size, hide) { await ensureStampData(st); return svgImg(stampSVG(st, true, size, Object.assign({ rank: G.regularInfo(st.i).rank }, hide ? { nolabel: 1, photo: '' } : {}))); }
@@ -66,7 +66,7 @@ export async function monthCardImage(d, { hide = false, noTop = false } = {}) {
     if (more > 0) { g.textAlign = 'right'; g.fillStyle = INK2; g.font = `26px ${DISP}`; g.fillText(`ほか ${more}店`, W - 72, yy + 16); yy += 24; }
   } else { g.textAlign = 'center'; g.fillStyle = INK2; g.font = `30px ${BODY}`; g.fillText('この月は、スタンプはお休み', W / 2, yy + 60); yy += 100; }
   // いちばん通った店の帯（下に置く。行は消せる。隠すときは名前を出さない）
-  const showTop = d.top && !noTop; const bottom = H - 120 - (showTop ? 78 : 0);
+  const showTop = d.top && !noTop; const bottom = H - (invCode() ? 150 : 120) - (showTop ? 78 : 0); // 合言葉の札（2行）のぶん、下をあける
   // 本めぐりした日（その月の日付に、しおりの印）。はじまりの記録は、月ごとの日数
   const dayMonths = [...new Set(Object.keys(d.days).map((k) => k.slice(0, 7)))].sort();
   if (!d.first || dayMonths.length <= 1) {
@@ -181,7 +181,8 @@ export async function prefCardImage({ hide = false } = {}) {
     const jp = await loadJapan();
     if (jp) {
       const im = await svgImg(japanSVG(jp, pc, { w: jp.w }).replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" height="${jp.h}" `));
-      const mw = W - 120, mh = Math.round(mw * jp.h / jp.w); g.drawImage(im, 60, 270, mw, mh);
+      let mw = W - 120, mh = Math.round(mw * jp.h / jp.w); const maxH = invCode() ? 830 : 1e9; if (mh > maxH) { mh = maxH; mw = Math.round(mh * jp.w / jp.h); } // 合言葉の札のぶん、地図を少し小さく
+      g.drawImage(im, (W - mw) / 2, 270, mw, mh);
       let y = 270 + mh + 40; g.textAlign = 'left'; const L = [[1, `${PREF_LEVELS[0]}店〜`], [2, `${PREF_LEVELS[1]}店〜`], [3, `${PREF_LEVELS[2]}店〜`]]; let x = W / 2 - 300;
       for (const [lv, t] of L) { g.fillStyle = LEVEL_FILL[lv]; rrect(g, x, y - 30, 40, 40, 10); g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke(); g.fillStyle = INK; g.font = `30px ${DISP}`; g.fillText(t, x + 54, y); x += 210; }
       g.textAlign = 'center'; g.fillStyle = INK2; g.font = `24px ${BODY}`; g.fillText('沖縄は左上の囲み・小さな離島は省略', W / 2, y + 52);

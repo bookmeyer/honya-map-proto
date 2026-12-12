@@ -13,9 +13,10 @@ const DISP = '"Mochiy Pop P One","Zen Maru Gothic","Hiragino Sans",sans-serif', 
 function svgToImage(svg) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }); }
 function wrap(g, text, max) { const lines = []; let cur = ''; for (const ch of String(text)) { if (g.measureText(cur + ch).width > max) { lines.push(cur); cur = ch; } else cur += ch; } if (cur) lines.push(cur); return lines; }
 function rrect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
-function footer(g, W, H, tags = '#本めぐり') { invFooter(g, W, H, { base: invCode() ? H - 62 : H - 56, mx: 60, logo: 28, small: 22, psmall: 22, tags }); } // 札のときは少し上に（わくの線に付かないように）
+function footer(g, W, H, tags = '#本めぐり') { invFooter(g, W, H, { base: invCode() ? H - 60 : H - 56, mx: 60, logo: 28, small: 22, psmall: 22, tags }); } // 札のときは少し上に（わくの線に付かないように）
 // 合言葉（v1.2.0・12/12 ぶっくまさん「カードの画像にも合言葉をいれて」）：シェアの「合言葉とリンクを入れる」がオンで、合言葉があるときだけ
 // 画像の中のリンクは押せないので、画像には合言葉だけ。いっしょに送る文面には、合言葉とリンクが入る（invite.js の tailText）
+const INV_HOW = 'App Store・Google Play で「本めぐり」を検索 → 最初の画面で入力'; // 合言葉の使い方（画像の札の2行目）
 export const invCode = () => (S.invite && S.invite.code && S.settings.shareInv !== 0 ? S.invite.code : '');
 // カードのいちばん下の行：左に「本めぐり」、右に合言葉の札「合言葉 しおり-ねこ-42 で始めると、7日間の特典つき」。ハンドルネームは間に入るぶんだけ
 // 合言葉がないとき・外したときは、これまでどおり（右にハンドルネームと #本めぐり）
@@ -23,18 +24,20 @@ export function invFooter(g, W, H, { base, mx, logo, small, psmall = small, tags
   const code = invCode();
   g.textAlign = 'left'; g.fillStyle = SHU; g.font = `${logo}px ${DISP}`; g.fillText('本めぐり', mx, base); const lw = g.measureText('本めぐり').width;
   if (!code) { g.textAlign = 'right'; g.fillStyle = INK2; g.font = `${small}px ${BODY}`; g.fillText(`${S.settings.handle ? S.settings.handle + '　' : ''}${tags}`, W - mx, base); g.textAlign = 'left'; return; }
-  const a = '合言葉', b = 'で始めると、7日間の特典つき';
-  const fa = `bold ${psmall}px ${BODY}`, fc = `${Math.round(psmall * 1.3)}px ${DISP}`, fb = `${psmall}px ${BODY}`;
-  g.font = fa; const wa = g.measureText(a).width; g.font = fc; const wc = g.measureText(code).width; g.font = fb; const wb = g.measureText(b).width;
-  const pad = Math.round(psmall * 0.9), gap = Math.round(psmall * 0.45), ph = Math.round(psmall * 1.95);
-  const pw = pad + wa + gap + wc + gap + wb + pad, px = W - mx - pw, cy = base - psmall * 0.4 - 4, py = cy - ph / 2;
-  g.fillStyle = '#FFFFFF'; rrect(g, px, py, pw, ph, ph / 2); g.fill(); g.strokeStyle = SHU; g.lineWidth = 3; g.stroke();
-  let x = px + pad; const ty = cy + psmall * 0.36;
+  // 2行の札：1行目＝合言葉と特典、2行目＝使い方（12/12 ぶっくまさん「合言葉をどう使うのかがわからない。『本めぐり』で検索みたいな最低限の案内を」）
+  const a = '合言葉', b = 'で始めると、7日間の特典つき', l2 = INV_HOW;
+  const fa = `bold ${psmall}px ${BODY}`, fc = `${Math.round(psmall * 1.3)}px ${DISP}`, fb = `${psmall}px ${BODY}`, f2 = `${Math.round(psmall * 0.86)}px ${BODY}`;
+  g.font = fa; const wa = g.measureText(a).width; g.font = fc; const wc = g.measureText(code).width; g.font = fb; const wb = g.measureText(b).width; g.font = f2; const w2 = g.measureText(l2).width;
+  const pad = Math.round(psmall * 0.9), gap = Math.round(psmall * 0.45), ph = Math.round(psmall * 3.5);
+  const pw = pad * 2 + Math.max(wa + gap + wc + gap + wb, w2), px = W - mx - pw, py = base + psmall * 0.32 - ph;
+  g.fillStyle = '#FFFFFF'; rrect(g, px, py, pw, ph, Math.round(psmall * 0.9)); g.fill(); g.strokeStyle = SHU; g.lineWidth = 3; g.stroke();
+  let x = px + pad; const ty = py + psmall * 1.55;
   g.fillStyle = INK2; g.font = fa; g.fillText(a, x, ty); x += wa + gap;
   g.fillStyle = SHU; g.font = fc; g.fillText(code, x, ty + psmall * 0.06); x += wc + gap;
   g.fillStyle = INK2; g.font = fb; g.fillText(b, x, ty);
+  g.fillStyle = INK; g.font = f2; g.fillText(l2, px + pad, py + psmall * 2.85);
   const h = String(S.settings.handle || ''), room = px - (mx + lw + 22) - 18;
-  if (h && room > small * 2.5) { g.font = `${small}px ${BODY}`; let t = h; if (g.measureText(t).width > room) { while (t.length > 1 && g.measureText(t + '…').width > room) t = t.slice(0, -1); t += '…'; } g.fillStyle = INK2; g.fillText(t, mx + lw + 22, base); }
+  if (h && room > small * 4.5) { /* 3字くらいしか入らないときは出さない */ g.font = `${small}px ${BODY}`; let t = h; if (g.measureText(t).width > room) { while (t.length > 1 && g.measureText(t + '…').width > room) t = t.slice(0, -1); t += '…'; } g.fillStyle = INK2; g.fillText(t, mx + lw + 22, base); }
   g.textAlign = 'left';
 }
 // 名前を隠すときの絵（v1.2.0・12/12 ぶっくまさん「お店を出さないバージョンが殺風景」）
@@ -51,9 +54,11 @@ async function hiddenArt(g, W, AH, st, reg, ink, opts) {
   const rg = g.createRadialGradient(cx, cy, 40, cx, cy, 330); rg.addColorStop(0, 'rgba(255,255,255,.95)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.beginPath(); g.arc(cx, cy, 330, 0, Math.PI * 2); g.fill();
   // 紙ふぶき（スタンプのまわり・下の帯にはかけない）
   const C = [SHU, '#FFD447', '#2F9BFF', '#4FC07A', '#FF7AB6', ink.main];
-  for (let i = 0; i < 46; i++) {
-    const x = X + 30 + ((i * 397) % (S2 - 60)), y = Y + 24 + ((i * 251) % (by - Y - 126));
+  let hs = 0x9e3779b9; const rnd = () => ((hs = Math.imul(hs ^ (hs >>> 15), 2246822507) >>> 0) / 4294967296); // 毎回同じ並び
+  for (let i = 0, k = 0; i < 46 && k < 400; k++) {
+    const x = X + 30 + rnd() * (S2 - 60), y = Y + 24 + rnd() * (by - Y - 40);
     if (Math.hypot(x - cx, y - cy) < 290 || Math.hypot(x - 210, y - 205) < 125) continue; // スタンプと札の上にはかけない
+    i++;
     g.save(); g.translate(x, y); g.rotate((i * 0.7) % Math.PI); g.fillStyle = C[i % C.length];
     if (i % 3 === 0) { g.beginPath(); g.arc(0, 0, 9, 0, Math.PI * 2); g.fill(); } else { g.fillRect(-14, -6, 28, 12); }
     g.restore();
@@ -94,7 +99,7 @@ export async function stampImage(st, opts = {}) {
   g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
   // 店名が2行になるときは、絵を少し低くして、下の行（合言葉の札）と重ならないように（v1.2.0）
   g.font = `54px ${DISP}`; const lines = wrap(g, opts.hide ? (st.t === 'l' ? '今日の図書館' : '今日の本屋さん') : st.n, W - 120).slice(0, 2);
-  const AH = W - 120 - Math.max(0, lines.length * 62 + 60 + W + 44 - 1240), TY = 60 + AH + 104;
+  const AH = W - 120 - Math.max(0, lines.length * 62 + 60 + W + 44 - (invCode() ? 1206 : 1240)), TY = 60 + AH + 104;
   let mapDrawn = false; const mc = opts.hide ? null : await snapshotAt(st.lo, st.la);
   if (mc) { try { const side = Math.min(mc.width, mc.height), sh = side * AH / (W - 120); g.save(); rrect(g, 60, 60, W - 120, AH, 36); g.clip(); g.drawImage(mc, (mc.width - side) / 2, (mc.height - sh) / 2, side, sh, 60, 60, W - 120, AH); g.restore(); mapDrawn = true; } catch (e) { mapDrawn = false; } }
   if (!mapDrawn && opts.hide) await hiddenArt(g, W, AH, st, reg, ink, opts); // 名前を隠すとき：地図の代わりの絵（12/12「殺風景」→ 光の筋・〇個目の札・紙ふぶき・これまでのスタンプ）
@@ -147,8 +152,8 @@ export async function cardImage(c, opts = {}) {
   g.font = `22px ${BODY}`; g.fillStyle = INK2; if (c.author) { g.fillText(c.author, W / 2, y); y += 36; }
   y += 10; g.font = `28px ${DISP}`; g.fillStyle = INK; g.fillText(c.sn, W / 2, y); y += 40; g.font = `22px ${BODY}`; g.fillStyle = INK2; g.fillText(fmtDate(c.d), W / 2, y); y += 44;
   const ic = invCode();
-  if (c.why) { g.font = `24px ${BODY}`; g.fillStyle = INK; wrap(g, c.why, W - 140).slice(0, 4).forEach((l) => { if (ic && y > H - 150) return; g.fillText(l, W / 2, y); y += 34; }); }
-  g.save(); g.translate(W - 120, ic ? H - 160 : H - 120); g.rotate(-0.15); g.fillStyle = SHU; rrect(g, -56, -56, 112, 112, 26); g.fill(); g.strokeStyle = INK; g.lineWidth = 4; g.stroke(); g.fillStyle = INK; g.font = `34px ${DISP}`; g.fillText('出会', 0, 12); g.restore();
+  if (c.why) { g.font = `24px ${BODY}`; g.fillStyle = INK; wrap(g, c.why, W - 140).slice(0, 4).forEach((l) => { if (ic && y > H - 170) return; g.fillText(l, W / 2, y); y += 34; }); }
+  g.save(); g.translate(W - 110, ic ? H - 190 : H - 120); g.rotate(-0.15); g.fillStyle = SHU; rrect(g, -56, -56, 112, 112, 26); g.fill(); g.strokeStyle = INK; g.lineWidth = 4; g.stroke(); g.fillStyle = INK; g.font = `34px ${DISP}`; g.fillText('出会', 0, 12); g.restore();
   if (ic) invFooter(g, W, H, { base: H - 48, mx: 48, logo: 22, small: 16, psmall: 16 }); else { g.textAlign = 'left'; g.fillStyle = SHU; g.font = `22px ${DISP}`; g.fillText('本めぐり', 48, H - 48); }
   return await new Promise((res) => cv.toBlob(res, 'image/png'));
 }
@@ -185,7 +190,8 @@ export async function storyImage(ch, avatar, handle, opts = {}) {
   if (avatar) { try { const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = avatar; }); g.save(); g.beginPath(); g.arc(W - 150, 150, 56, 0, Math.PI * 2); g.clip(); g.drawImage(im, W - 206, 94, 112, 112); g.restore(); g.lineWidth = 6; g.strokeStyle = SHU; g.beginPath(); g.arc(W - 150, 150, 59, 0, Math.PI * 2); g.stroke(); } catch (e) {} }
   g.fillStyle = INK; g.font = `64px ${DISP}`; g.fillText(ch.title, 96, 220);
   g.strokeStyle = SHU; g.lineWidth = 4; g.beginPath(); g.moveTo(96, 254); g.lineTo(260, 254); g.stroke();
-  let y = 330; const LH = 56, MAXY = H - 300; g.font = `34px ${BODY}`; g.fillStyle = INK;
+  const BY = invCode() ? H - 274 : H - 250; // 数字の箱の上の端（合言葉の札があるときは上に）
+  let y = 330; const LH = 56, MAXY = BY - 50; g.font = `34px ${BODY}`; g.fillStyle = INK;
   const dy = String(opts.diary || '').trim();
   const lines = ch.empty ? (dy ? [] : [{ s: ch.blank }]) : ch.lines;
   let cut = false;
@@ -196,7 +202,7 @@ export async function storyImage(ch, avatar, handle, opts = {}) {
     g.font = `34px ${BODY}`;
   }
   const boxes = [[`+${ch.earned}`, 'ページ'], [`${ch.km}`, 'km'], [`${(ch.steps || 0).toLocaleString()}`, '歩（目安）'], [`${ch.nStores}`, '訪ねた場所']];
-  boxes.forEach(([n, l], i) => { const x = 96 + i * 228; g.fillStyle = '#FFF3C2'; rrect(g, x, H - 250, 204, 120, 22); g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke(); g.fillStyle = SHU; g.font = `46px ${DISP}`; g.textAlign = 'center'; g.fillText(n, x + 102, H - 185); g.fillStyle = INK2; g.font = `24px ${BODY}`; g.fillText(l, x + 102, H - 148); });
+  boxes.forEach(([n, l], i) => { const x = 96 + i * 228; g.fillStyle = '#FFF3C2'; rrect(g, x, BY, 204, 120, 22); g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke(); g.fillStyle = SHU; g.font = `46px ${DISP}`; g.textAlign = 'center'; g.fillText(n, x + 102, BY + 65); g.fillStyle = INK2; g.font = `24px ${BODY}`; g.fillText(l, x + 102, BY + 102); });
   footer(g, W, H);
   return await new Promise((res) => cv.toBlob(res, 'image/png'));
 }
