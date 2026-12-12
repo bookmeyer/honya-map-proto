@@ -93,6 +93,7 @@ function sanitize(o) {
   s.avatar = typeof s.avatar === 'string' && s.avatar.length < 400000 && AVATAR_RE.test(s.avatar) ? s.avatar : '';
   s.handle = typeof s.handle === 'string' ? s.handle.slice(0, 20) : '';
   if (s.avatarKind != null && !(typeof s.avatarKind === 'string' && /^[a-z]{1,12}$/.test(s.avatarKind))) delete s.avatarKind; // アイコンの種類（v0.21.0）
+  if (s.avDay != null && !isDay(s.avDay)) delete s.avDay; /* アイコンの種類を送った日（v1.2.0） */
   if (s.openDay != null && !isDay(s.openDay)) delete s.openDay; // その日に開いたことを送った日（v0.25.0）
   if (s.moveId != null && !(typeof s.moveId === 'string' && /^[0-9a-f]{64}$/.test(s.moveId))) delete s.moveId; // 引き継ぎコードで移したか（v0.28.0）
   for (const k of ['moveAt', 'moved', 'homeAsk', 'dayN']) if (s[k] != null && !(typeof s[k] === 'number' && Number.isFinite(s[k]))) delete s[k];
