@@ -48,19 +48,36 @@ export async function copyText(text, kind) { await INV.copyNow(text, kind); G.no
 export function prepCode(ms = 2500) { return INV.myCode() || !INV.canSend() ? Promise.resolve(INV.myCode()) : Promise.race([INV.ensureCode(), new Promise((r) => setTimeout(() => r(''), ms))]); }
 
 // ---------- スタンプを押した直後の画面などに置く「シェア」の並び ----------
-// text：押した時の文面を返す関数（切りかえが効くように）。card：画像のカードを開く関数（なければ出さない）
-export function rowHTML({ card = false, store = true } = {}) {
-  return `<div class="share-row"><div class="share-btns"><button class="btn primary" data-sh="share">${icon('share')}シェア</button><button class="btn" data-sh="copy">文面をコピー</button>${card ? `<button class="btn" data-sh="card">画像も</button>` : ''}</div>${togglesHTML({ store })}</div>`;
+// 12/12 ぶっくまさん「シェアだけでよくね？」：前は「シェア（文字だけ）」「文面をコピー」「画像も（カードの画面→そこでまたシェア）」の3つで、二段階に見えた
+// → ボタンは「シェア」1つ。押すと、画像（カード）と文面をいっしょにスマホのシェアの画面へ。画像の保存も、そのシェアの画面から
+// text：文面を返す関数。card：{ make（画像を作る）, filename, title }。なければ文面だけ
+export function rowHTML({ store = true } = {}) {
+  return `<div class="share-row"><div class="share-btns"><button class="btn primary wide" data-sh="share">${icon('share')}シェア</button></div>${togglesHTML({ store })}</div>`;
 }
-export function bindRow(root, { kind, text, card }) {
+export function bindRow(root, { kind, text, card = null }) {
   const box = root.querySelector('.share-row'); if (!box) return;
-  const go = (fn) => askHide(async () => { await prepCode(); fn(); });
-  const b = (k) => box.querySelector(`[data-sh="${k}"]`);
-  b('share').onclick = () => go(() => shareText(withTail(text()), kind));
-  b('copy').onclick = () => go(() => copyText(withTail(text()), kind));
-  if (b('card') && card) b('card').onclick = () => card();
-  bindToggles(box);
-  if (!INV.myCode() && INV.canSend()) prepCode(6000).then((c) => { if (c && !box.querySelector('[data-sw="inv"]')) { const t = togglesHTML(); const old = box.querySelector('.share-sw'); if (old) old.outerHTML = t; else box.insertAdjacentHTML('beforeend', t); bindToggles(box); } });
+  const btn = box.querySelector('[data-sh="share"]');
+  // 画像は先に作っておく（押してから作ると、ブラウザ版ではシェアの画面が開けないことがあるため）。切りかえたら作り直す
+  let cache = { k: '', p: null };
+  const key = () => `${hidden() ? 1 : 0}|${S.settings.shareInv !== 0 ? 1 : 0}|${INV.myCode()}`;
+  const build = () => { if (!card) return Promise.resolve(null); const k = key(); if (cache.k !== k) cache = { k, p: card.make().catch(() => null) }; return cache.p; };
+  btn.onclick = () => askHide(async () => {
+    await prepCode();
+    if (!card) { shareText(withTail(text()), kind); return; }
+    const lbl = btn.innerHTML; btn.disabled = true; btn.textContent = 'カードを作っています…';
+    const blob = await build(); btn.disabled = false; btn.innerHTML = lbl;
+    if (!blob) { shareText(withTail(text()), kind); return; } // 画像にできなかったときは、文面だけで
+    const t = withTail(text()); INV.countShare(kind);
+    const r = await shareBlob(blob, card.filename, card.title, t);
+    if (r === 'cancel') return;
+    G.noteShare(kind, '', r);
+    if (r === 'saved') { try { await navigator.clipboard.writeText(t); toast('画像を保存して、文面をコピーしました', 'ok'); } catch (e) { toast('画像を保存しました', 'ok'); } }
+    else toast('シェアしました', 'ok');
+  });
+  bindToggles(box, () => setTimeout(build, 50));
+  const warm = () => { if (S.settings.hideShop === 0 || S.settings.hideShop === 1) setTimeout(build, 1200); }; // 名前を出すか決まっている人だけ（はじめての人は、選んでから作る）
+  if (!INV.myCode() && INV.canSend()) prepCode(6000).then((c) => { if (c && !box.querySelector('[data-sw="inv"]')) { const t = togglesHTML(); const old = box.querySelector('.share-sw'); if (old) old.outerHTML = t; else box.insertAdjacentHTML('beforeend', t); bindToggles(box, () => setTimeout(build, 50)); } warm(); });
+  else warm();
 }
 
 // ---------- カード（画像）の保存・シェアの画面 ----------

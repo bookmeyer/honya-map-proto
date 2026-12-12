@@ -827,7 +827,7 @@ details.chap-pro summary b{font-family:var(--display);font-weight:400}
 .diary.off .am-go{margin-top:6px}
 .am-home{background:var(--card-2);border-left:4px solid var(--shu-2,#E8573A);padding:6px 10px;border-radius:6px;font-weight:700}
 /* ---- v1.2.0（12/12）：シェアの1タップ・カード・招待・お祝い・日本地図・物語の手直し ---- */
-.share-row{margin-top:10px}.share-btns{display:flex;gap:8px;flex-wrap:wrap}.share-btns .btn{flex:1 1 auto}
+.share-row{margin-top:10px}.share-btns{display:flex;gap:8px;flex-wrap:wrap}.share-btns .btn{flex:1 1 auto}.share-btns .btn.wide{flex:1 1 100%;width:100%;max-width:none} /* シェアは1つ（12/12） */
 .share-sw{display:flex;flex-direction:column;gap:2px;margin:8px 0 2px}.chk.sw{font-size:14px;color:var(--ink-2)}
 .card-prev{display:flex;align-items:center;justify-content:center;min-height:180px;margin:6px 0 10px;background:var(--paper-2);border:var(--edge-w) solid var(--edge);border-radius:16px;overflow:hidden}
 .card-prev img{display:block;width:100%;height:auto}.card-prev.busy{opacity:.6}
@@ -856,4 +856,4 @@ details.chap-pro summary b{font-family:var(--display);font-weight:400}
 .ln-ed{display:inline-block;margin-left:6px;padding:0 6px;font-size:11px;font-weight:700;line-height:18px;color:var(--ink-2);border:1px solid var(--line-2);border-radius:9px;vertical-align:1px}
 .ln-rm{margin-top:6px;font-size:12px}
 #le-t{width:100%;border:2px solid var(--edge);border-radius:var(--r-m,12px);padding:10px;font-size:16px;background:var(--card)}
-.cp-share{margin-top:8px}
+.cp-share{margin-top:8px;flex:1 1 100%;width:100%}
