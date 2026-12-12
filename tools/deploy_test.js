@@ -28,8 +28,8 @@ const TRANSFORM = {
   'js/config.js': (s) => { if (!s.includes(`'${PROD_API}'`)) throw new Error('config.js に本番の送り先が見つかりません（書きかえ方を見直してください）'); return s.replace(`'${PROD_API}'`, `'${TEST_API}'`); },
   'index.html': (s) => noindex(s).replace(/(<body[^>]*>)/i, `$1\n${BAND}`),
   'howto.html': noindex, 'privacy.html': noindex, 'terms.html': noindex, 'join.html': noindex, 'contact.html': noindex,
-  // 送るたびに sw.js の覚え場所の名前を変える（12/12。版が同じ 1.2.0 のままだと、前に開いた人は古い部品を使い続けて直しが届かなかった。帯の「更新」で新しくなる）
-  'sw.js': (s) => { const a = "const VER = 'honya-map-' + V;"; if (!s.includes(a)) throw new Error('sw.js の VER の行が見つかりません'); return s.replace(a, `const VER = 'honya-map-' + V + '-t${new Date().toISOString().replace(/\D/g, '').slice(0, 12)}';`); },
+  // テスト版は、更新の帯を待たずに、すぐ新しくする（開き直せば新しくなる。12/12）
+  'js/main.js': (s) => { const a = "$('#update').hidden = false;"; if (!s.includes(a)) throw new Error('main.js の更新の帯の行が見つかりません'); return s.replace(a, "wantReload = true; w.postMessage('skip'); return; /* テスト版：すぐ新しくする */"); },
   'manifest.webmanifest': (s) => s.replace(/"name":\s*"[^"]*"/, '"name": "本めぐりテスト"').replace(/"short_name":\s*"[^"]*"/, '"short_name": "テスト版"'),
   // テスト版だけのダミーデータ（?dummy=1。v0.35.2〜・tools/test_dummy.js）
   'js/shops.js': (s) => DUMMY.patchShops(s),
@@ -52,6 +52,19 @@ fs.writeFileSync(path.join(DST, 'data/dummy_shops.json'), DUMMY.shopsJSON);
 fs.writeFileSync(path.join(DST, 'js/dummy_widgets.js'), DUMMY.widgetsJS);
 fs.writeFileSync(path.join(DST, 'README.md'), '# 本めぐり テスト版\n\n本番（https://meguri.tsunagubooks.com/）に出す前に確かめるための、テスト版です。記録はテスト用のサーバーに送ります。\nこの中身は `tools/deploy_test.js` で作っています。ここを直接直さないでください。\n');
 fs.writeFileSync(path.join(DST, '.nojekyll'), '');
+
+// 送るたびに、部品の版の印（?v=1.2.0）を ?v=1.2.0-t（送った時刻）に変える（12/12）
+// 版の番号が同じままだと、前に開いた人のブラウザ（覚えた部品・10分の覚え）が古い部品を使い続けて、直しが届かなかった
+{
+  const appVer = (fs.readFileSync(path.join(SRC, 'js/config.js'), 'utf8').match(/APP_VER = '([^']*)'/) || [])[1];
+  if (!appVer) throw new Error('config.js の APP_VER が見つかりません');
+  const tv = `${appVer}-t${new Date().toISOString().replace(/\D/g, '').slice(0, 12)}`;
+  const re = new RegExp('\\?v=' + appVer.replace(/\./g, '\\.') + '(?![\\d.])', 'g');
+  let n = 0;
+  const stamp = (d, base = '') => { for (const nm of fs.readdirSync(d)) { if (nm === '.git') continue; const p = path.join(d, nm); if (fs.statSync(p).isDirectory()) { stamp(p); continue; } if (!/\.(js|html|css|webmanifest)$/.test(nm)) continue; const s0 = fs.readFileSync(p, 'utf8'); let s1 = s0.replace(re, () => { n++; return `?v=${tv}`; }); if (nm === 'sw.js' && d === DST) { const a = `const V = '${appVer}';`; if (!s1.includes(a)) throw new Error('sw.js の V の行が見つかりません'); s1 = s1.replace(a, `const V = '${tv}';`); } if (s1 !== s0) fs.writeFileSync(p, s1); } };
+  stamp(DST);
+  console.log(`部品の版の印：?v=${tv}（${n}か所）`);
+}
 
 // 本番の送り先が残っていないか（残っていたら送らない）
 const bad = [];
