@@ -6,6 +6,7 @@ import { esc, todayISO, monthKey, $, APPX } from './util.js?v=1.2.0'
 const shopOn = () => APPX && !!S.shop; // 自分の本屋（営業カレンダー）はアプリ版だけ;
 import { toast } from './ui.js?v=1.2.0';
 import { readCardImage, shareBlob } from './share.js?v=1.2.0';
+import { tailText } from './invite.js?v=1.2.0'; // 画像に合言葉が入るときは、文面に合言葉とリンク（v1.2.0）
 import { S, save } from './state.js?v=1.2.0';
 import { BYID, stampInk, shopInk } from './data.js?v=1.2.0';
 import { countAct } from './events.js?v=1.2.0';
@@ -75,6 +76,6 @@ export function renderCardBox(el) {
   const det = $('details', el); det.addEventListener('toggle', () => { rcOpen = det.open; $('.rc-more', el).textContent = rcOpen ? 'たたむ' : 'ひと月を見る ›'; if (rcOpen) noteCardOpen(); });
   $('#rc-prev', el).onclick = () => { rcYm = prevMonth(rcYm); renderCardBox(el); };
   $('#rc-next', el).onclick = () => { rcYm = prevMonth(rcYm, 1); renderCardBox(el); };
-  $('#rc-share', el).onclick = async () => { try { const ym = rcYm; const t = cardTitle(ym); const gg = cardGrid(ym); const blob = await readCardImage(ym, { title: t, sh: gg.sh, n: gg.n, mine: shopOn() ? mineDaysIn(ym) : -1 }); const r = await shareBlob(blob, `reading-card-${ym}.png`, t, `${t}　しおり${gg.n}日 #本めぐり`); if (r !== 'cancel') toast(r === 'saved' ? '画像を保存しました' : 'シェアしました', 'ok'); } catch (e) { toast('画像にできませんでした', 'warn'); } };
+  $('#rc-share', el).onclick = async () => { try { const ym = rcYm; const t = cardTitle(ym); const gg = cardGrid(ym); const blob = await readCardImage(ym, { title: t, sh: gg.sh, n: gg.n, mine: shopOn() ? mineDaysIn(ym) : -1 }); const r = await shareBlob(blob, `reading-card-${ym}.png`, t, `${t}　しおり${gg.n}日 #本めぐり` + tailText()); if (r !== 'cancel') toast(r === 'saved' ? '画像を保存しました' : 'シェアしました', 'ok'); } catch (e) { toast('画像にできませんでした', 'warn'); } };
 }
 export const showMonth = (ym) => { rcYm = ym; rcOpen = true; }; // 月はじめの「先月のカードができました」から：開いた形で

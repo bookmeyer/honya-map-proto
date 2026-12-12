@@ -85,10 +85,10 @@ export function openCard({ kind, title, make, text, filename, store = true, extr
     $('#cs-share').onclick = async () => { const b = await ready(); if (!b) return; INV.countShare(kind); const r = await shareBlob(b, filename, title, withTail(text())); if (r !== 'cancel') { G.noteShare(kind, '', r); toast(r === 'saved' ? '画像を保存しました' : 'シェアしました', 'ok'); } };
     $('#cs-save').onclick = async () => { const b = await ready(); if (!b) return; INV.countShare(kind); const r = await shareBlob(b, filename, title, ''); if (r !== 'cancel') { G.noteShare(kind, '', r); toast(r === 'saved' ? '画像を保存しました' : '保存・送る画面を開きました', 'ok'); } };
     $('#cs-copy').onclick = () => copyText(withTail(text()), kind);
-    bindToggles(root.querySelector('.cs-sw'), (k) => { if (k === 'hide') draw(); else { const st = root.querySelector('.share-text'); if (st) st.textContent = withTail(text()); } });
+    bindToggles(root.querySelector('.cs-sw'), () => draw()); // 名前を隠す・合言葉（画像にも入る。v1.2.0）のどちらでも描き直す（文面も draw の中で）
     if (bindExtra) bindExtra(root, draw);
     await prepCode();
-    if (!root.querySelector('[data-sw="inv"]') && INV.myCode()) { root.querySelector('.cs-sw').innerHTML = togglesHTML({ store }); bindToggles(root.querySelector('.cs-sw'), (k) => { if (k === 'hide') draw(); else root.querySelector('.share-text').textContent = withTail(text()); }); }
+    if (!root.querySelector('[data-sw="inv"]') && INV.myCode()) { root.querySelector('.cs-sw').innerHTML = togglesHTML({ store }); bindToggles(root.querySelector('.cs-sw'), () => draw()); }
     draw();
   });
 }

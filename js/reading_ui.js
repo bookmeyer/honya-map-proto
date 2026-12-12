@@ -10,6 +10,7 @@ import * as R from './reading.js?v=1.2.0';
 import { closeModal, toast, openModal, stopScan, scanIsbn, searchBook, confirmBox, dirLink, currentView } from './ui.js?v=1.2.0';
 import { BYID } from './data.js?v=1.2.0';
 import { tabiImage, shareBlob } from './share.js?v=1.2.0';
+import { tailText } from './invite.js?v=1.2.0'; // 画像に合言葉が入るときは、文面に合言葉とリンク（v1.2.0）
 import { noteShare } from './game.js?v=1.2.0';
 import { queueAct } from './events.js?v=1.2.0';
 import * as RC from './readcard.js?v=1.2.0';
@@ -256,7 +257,7 @@ export function openTabi(id, { just = null } = {}) {
 async function shareTabi(t, st) {
   try {
     const b = t.b; const blob = await tabiImage(t, st);
-    const text = `『${b.title}』を${b.done ? '読み終えた' : '読んでいる'}。${b.sn ? `${b.sn}で出会って${t.days > 0 ? `${t.days}日` : 'その日'}、` : ''}${t.move ? `移動読書${t.move}回` : `読書${t.n}回`} #本めぐり`;
+    const text = `『${b.title}』を${b.done ? '読み終えた' : '読んでいる'}。${b.sn ? `${b.sn}で出会って${t.days > 0 ? `${t.days}日` : 'その日'}、` : ''}${t.move ? `移動読書${t.move}回` : `読書${t.n}回`} #本めぐり` + tailText();
     const r = await shareBlob(blob, `tabi-${b.id}.png`, `${b.title}　1冊の旅`, text);
     if (r !== 'cancel') { noteShare('tabi', b.s || '', r); queueAct({ k: 'tabi', sub: 'share', id: 'u' + Date.now() }); toast(r === 'saved' ? '画像を保存しました' : 'シェアしました', 'ok'); }
   } catch (e) { const o = $('#tb-out'); if (o) o.innerHTML = '<p class="muted small">画像にできませんでした。</p>'; }

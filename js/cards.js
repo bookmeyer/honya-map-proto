@@ -6,6 +6,7 @@ import { prefOf, todayISO } from './util.js?v=1.2.0';
 import { S } from './state.js?v=1.2.0';
 import { BYID, stampSVG } from './data.js?v=1.2.0';
 import { ensureStampData } from './shops.js?v=1.2.0';
+import { invFooter } from './share.js?v=1.2.0';
 import * as G from './game.js?v=1.2.0';
 import * as J from './journey.js?v=1.2.0';
 
@@ -21,7 +22,7 @@ function base() { const cv = document.createElement('canvas'); cv.width = W; cv.
 function pill(g, x, y, text) { g.font = `30px ${DISP}`; const w = g.measureText(text).width + 52; g.fillStyle = INK; rrect(g, x, y, w, 58, 29); g.fill(); g.fillStyle = '#FFFFFF'; g.textAlign = 'left'; g.fillText(text, x + 26, y + 40); return w; }
 // 紙ふぶきのような小さな飾り（毎回同じ並び）
 function sprinkle(g, seed, area, avoid = null) { let h = seed >>> 0 || 7; const rnd = () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0) / 4294967296); const C = [SHU, '#FFD447', '#2F9BFF', '#4FC07A', '#FF7AB6']; for (let i = 0, k = 0; i < 26 && k < 200; k++) { const x = area[0] + rnd() * (area[2] - area[0]), y = area[1] + rnd() * (area[3] - area[1]); if (avoid && x > avoid[0] && x < avoid[2] && y > avoid[1] && y < avoid[3]) continue; if (x < 250 && y < 140) continue; i++; g.save(); g.translate(x, y); g.rotate(rnd() * Math.PI); g.fillStyle = C[i % C.length]; g.globalAlpha = 0.85; if (i % 3) g.fillRect(-7, -3, 14, 6); else { g.beginPath(); g.arc(0, 0, 5, 0, Math.PI * 2); g.fill(); } g.restore(); } }
-function footer(g, tags = '#本めぐり') { g.textAlign = 'left'; g.fillStyle = SHU; g.font = `30px ${DISP}`; g.fillText('本めぐり', 72, H - 70); g.textAlign = 'right'; g.fillStyle = INK2; g.font = `26px ${BODY}`; g.fillText(`${S.settings.handle ? S.settings.handle + '　' : ''}${tags}`, W - 72, H - 70); g.textAlign = 'left'; }
+function footer(g, tags = '#本めぐり') { invFooter(g, W, H, { base: H - 70, mx: 72, logo: 30, small: 26, psmall: 22, tags }); } // 合言葉の札（v1.2.0・share.js）
 async function avatar(g, x, y, r) { const a = S.settings.avatar; if (!a) return; try { const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = a; }); g.save(); g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.clip(); g.drawImage(im, x - r, y - r, r * 2, r * 2); g.restore(); g.lineWidth = 6; g.strokeStyle = SHU; g.beginPath(); g.arc(x, y, r + 3, 0, Math.PI * 2); g.stroke(); } catch (e) {} }
 // スタンプの絵（隠すときは名前の帯と店の写真を出さない）
 async function stampPic(st, size, hide) { await ensureStampData(st); return svgImg(stampSVG(st, true, size, Object.assign({ rank: G.regularInfo(st.i).rank }, hide ? { nolabel: 1, photo: '' } : {}))); }

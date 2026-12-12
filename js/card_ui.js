@@ -8,6 +8,7 @@ import { placeWord, isLib, BYID } from './data.js?v=1.2.0';
 import * as G from './game.js?v=1.2.0';
 import * as E from './events.js?v=1.2.0';
 import { cardImage, shareBlob } from './share.js?v=1.2.0';
+import { tailText } from './invite.js?v=1.2.0'; // 画像に合言葉が入るときは、文面に合言葉とリンク（v1.2.0）
 import * as R from './reading.js?v=1.2.0';
 import { openModal, closeModal, searchBook, scanIsbn, stopScan, toast, refreshHud, setSub, switchView, confirmBox } from './ui.js?v=1.2.0';
 import { applyMapStates, openSheet } from './map_ui.js?v=1.2.0';
@@ -22,7 +23,7 @@ async function shareCard(c, out) {
     const st = BYID.get(c.s), fr = E.storeFrame(c.s); // スタンプを押したイベント＋いま開催中で、この店が対象のイベント
     const evTags = st ? E.liveEvents().filter((e) => E.isTarget(e, st)).map((e) => e.hashtag || '') : [];
     const tags = [...new Set(['#本めぐり', ...[(fr && fr.hashtag) || '', ...evTags].join(' ').split(/\s+/).filter(Boolean)])].join(' ');
-    const blob = await cardImage(c, { tags }); const r = await shareBlob(blob, `card-${c.d}.png`, c.title, `${c.sn}で『${c.title}』と出会った ${tags}`);
+    const blob = await cardImage(c, { tags }); const r = await shareBlob(blob, `card-${c.d}.png`, c.title, `${c.sn}で『${c.title}』と出会った ${tags}` + tailText());
     if (r !== 'cancel') { G.noteShare('card', c.s, r); toast(r === 'saved' ? '画像を保存しました' : 'シェアしました', 'ok'); }
   } catch (e) { if (out) out.innerHTML = '<p class="muted small">画像にできませんでした（表紙の画像が外部のため、ブラウザが書き出しを止めることがあります）。</p>'; }
 }
