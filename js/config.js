@@ -117,7 +117,7 @@ export const TITLES = [
   // H. 招待（v1.2.0・12/12 依頼文 ④）：自分の合言葉で始めた人が、最初のスタンプを押したら1人（人数は上限なしで数える）
   { id: 't_iv1', name: '案内人', kind: 'invites', n: 1, need: '合言葉で始めた人が、最初のスタンプを押す' }, { id: 't_iv3', name: '三人の案内人', kind: 'invites', n: 3, need: '合言葉で始めた人が3人、最初のスタンプを押す' }, { id: 't_iv10', name: '十人の案内人', kind: 'invites', n: 10, need: '合言葉で始めた人が10人、最初のスタンプを押す' },
   // F. かくれ称号（もらうまで「？？？（ひみつ）」）
-  { id: 't_h_early', name: '朝の本屋', kind: 'early', n: 1, hidden: 1, need: '朝8時より前にスタンプ' }, { id: 't_h_pair', name: 'ふたり押し', kind: 'pair', n: 1, hidden: 1, need: '合言葉でつながった人と、同じ日に同じ店でスタンプ' }, { id: 't_h_hashigo', name: 'はしご', kind: 'hashigo', n: 3, hidden: 1, need: '1日に3店でスタンプ' }, { id: 't_h_libbook', name: '本屋と図書館', kind: 'libbook', n: 1, hidden: 1, need: '同じ日に本屋と図書館でスタンプ' },
+  { id: 't_h_early', name: '朝の本屋', kind: 'early', n: 1, hidden: 1, need: '朝8時より前にスタンプ' }, { id: 't_h_hashigo', name: 'はしご', kind: 'hashigo', n: 3, hidden: 1, need: '1日に3店でスタンプ' }, { id: 't_h_libbook', name: '本屋と図書館', kind: 'libbook', n: 1, hidden: 1, need: '同じ日に本屋と図書館でスタンプ' },
 ];
 // ---- v1.2.0（12/12 依頼文）：シェア・カード・招待・レビュー ----
 // 招待：成立1人で +80ページ（した側・月10人まで）。入れた側は「ボーナスタイム」（7日間、スタンプと本のカードのページが2倍）

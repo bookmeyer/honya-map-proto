@@ -21,7 +21,7 @@ const GROUPS = [
   { kinds: ['mapfix', 'mapadd', 'mapall'], h: 'みんなの地図をよくする', how: '閉店・名前のまちがい・地図にない本屋を知らせて、運営が直すともらえます', unit: '店' },
   { kinds: ['invites'], h: '友だちを誘う', how: 'あなたの合言葉で始めた人が、最初のスタンプを押すと1人です（設定・めぐり帳の「友だちを誘う」から）', unit: '人', invite: 1 },
   { kinds: ['look', 'rally', 'share'], h: 'そのほか', how: '本屋のページを見たり、ご当地ラリーをめぐったり、シェアしたりすると、もらえます', unit: { look: '店', rally: 'つ', share: '回' } },
-  { kinds: ['early', 'hashigo', 'libbook', 'pair'], h: 'かくれ称号', how: 'もらうまで、名前も条件もひみつです', unit: '', hidden: 1 },
+  { kinds: ['early', 'hashigo', 'libbook'], h: 'かくれ称号', how: 'もらうまで、名前も条件もひみつです', unit: '', hidden: 1 },
 ];
 
 export function openTitles() {

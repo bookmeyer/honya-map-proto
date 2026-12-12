@@ -27,7 +27,7 @@ async function copy() {
 
 if (code) {
   $('code').textContent = code;
-  $('ak').hidden = false; $('bonus').hidden = false; $('st2').hidden = false; $('futari').hidden = false;
+  $('ak').hidden = false; $('bonus').hidden = false; $('st2').hidden = false;
   $('copy').addEventListener('click', async () => toast((await copy()) ? 'コピーしました' : '長押しでコピーしてください'));
 } else {
   // 合言葉なしで開いたとき：ふつうのはじめかた

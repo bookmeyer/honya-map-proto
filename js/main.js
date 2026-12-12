@@ -89,7 +89,7 @@ async function boot() {
   setupSearch(); refreshHud(); RU.renderReadBtn();
   $('#boost-pill').onclick = () => INV.showBonusInfo(); // ボーナスタイムの札（v1.2.0）
   setInterval(() => { const bp = $('#boost-pill'); if (bp && !bp.hidden && !G.boostOn()) refreshHud(); }, 60000); // 終わった時刻に札を消す
-  setTimeout(() => INV.refresh(), 5000); // 招待の成立・ふたり押し（合言葉を作った人・入れた人だけ。v1.2.0）
+  setTimeout(() => INV.refresh(), 5000); // 招待の成立（合言葉を作った人・入れた人だけ。v1.2.0）
   const NI = window.__meguriNative; // 招待のリンク・Android のインストールの referrer から届いた合言葉（v1.2.0）
   if (NI) { NI.onInvite = (p) => INV.receive(INV.codeOfParam(p)); const held = NI.takeInvite ? NI.takeInvite() : ''; if (held) NI.onInvite(held); }
   $$('#tabs button').forEach((b) => b.addEventListener('click', () => { AUDIO.unlock(); switchView(b.dataset.view); }));

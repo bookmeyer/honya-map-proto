@@ -51,8 +51,8 @@ export function stats() {
   const hashigo = Math.max(0, ...Object.values(byDay).map((x) => x.size));
   const libbook = Object.values(byDay).some((x) => { let l = 0, b = 0; x.forEach((id) => { const s = BYID.get(id); if (s) { if (s.t === 'l') l = 1; else b = 1; } }); return l && b; }) ? 1 : 0;
   const early = real.some((v) => v.t && new Date(v.t).getHours() < 8) ? 1 : 0;
-  const inv = S.invite || {}; const invites = Math.max(0, Math.floor(inv.total || 0)), pair = inv.pair ? 1 : 0; // 招待（v1.2.0）：成立した人数・ふたり押し（サーバーから）
-  return { invites, pair, moved, mapfix, mapadd, mapall: mapfix + mapadd, stamps: ids.length, stores: visited.size, cards: S.cards.length, prefs: prefs.size, used, rare, featTotal, feat: featTotal, regMax, regulars, look, pages: pagesTotal(), libs: sts.filter((s) => s.t === 'l').length, rally: Object.keys(S.rallyDone).length, share: S.shareCount || 0, streak: streakWeeks(),
+  const inv = S.invite || {}; const invites = Math.max(0, Math.floor(inv.total || 0)); // 招待（v1.2.0）：成立した人数（サーバーから）。ふたり押しは 12/12 にやめた
+  return { invites, moved, mapfix, mapadd, mapall: mapfix + mapadd, stamps: ids.length, stores: visited.size, cards: S.cards.length, prefs: prefs.size, used, rare, featTotal, feat: featTotal, regMax, regulars, look, pages: pagesTotal(), libs: sts.filter((s) => s.t === 'l').length, rally: Object.keys(S.rallyDone).length, share: S.shareCount || 0, streak: streakWeeks(),
     reads: rs.length, readDays, readMin: rs.reduce((a, r) => a + (r.min || 0), 0), moveReads: rs.filter((r) => r.pl && r.pl.k === 'move').length, done: books.filter((b) => b && b.done).length, sato: books.filter((b) => b && b.sato).length, hashigo, libbook, early };
 }
 export function streakWeeks() {

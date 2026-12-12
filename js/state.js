@@ -41,14 +41,14 @@ function cleanShop(x, str) {
     pick: ok(x.pick) && typeof x.pick.title === 'string' && x.pick.title ? Object.assign(cleanBook(x.pick, str), { note: str(x.pick.note, 100) }) : null,
     own: (Array.isArray(x.own) ? x.own : []).filter((b) => ok(b) && typeof b.title === 'string' && b.title && typeof b.id === 'string').slice(-500).map((b) => cleanBook(b, str)) }; // 貸した本は 11/26 にやめた（ぶっくまさん「いりません」）
 }
-// 招待（v1.2.0）：合言葉・入れた合言葉の7日間・記念のページを足した数（月ごと）・成立した人数・ふたり押し
+// 招待（v1.2.0）：合言葉・入れた合言葉の7日間・記念のページを足した数（月ごと）・成立した人数（ふたり押しは 12/12 にやめた。前の記録の pair は読み捨てる）
 const INV_CODE = /^[\u3041-\u309f]{1,8}-[\u3041-\u309f]{1,8}-\d{2}$/;
 function cleanInvite(x) {
   if (!x || typeof x !== 'object') return null;
   const u = x.used && typeof x.used === 'object' && !Number.isNaN(Date.parse(x.used.until)) ? { at: String(x.used.at || '').slice(0, 40), until: String(x.used.until).slice(0, 40) } : null;
   const paid = {}; if (x.paid && typeof x.paid === 'object') for (const [k, v] of Object.entries(x.paid)) if (/^\d{4}-\d{2}$/.test(k) && Number.isInteger(v) && v >= 0 && v <= 99) paid[k] = v;
   const int = (v) => (Number.isInteger(v) && v >= 0 ? v : 0);
-  return { code: typeof x.code === 'string' && INV_CODE.test(x.code) ? x.code : '', used: u, paid, total: int(x.total), seen: int(x.seen), pair: x.pair ? 1 : 0, pairSeen: x.pairSeen ? 1 : 0, framed: x.framed ? 1 : 0, chk: num(x.chk) };
+  return { code: typeof x.code === 'string' && INV_CODE.test(x.code) ? x.code : '', used: u, paid, total: int(x.total), seen: int(x.seen), framed: x.framed ? 1 : 0, chk: num(x.chk) };
 }
 function sanitize(o) {
   for (const k of ['visits', 'cards', 'wants', 'custom', 'posts', 'shares', 'reading', 'trips', 'reads', 'evTitles', 'outbox', 'repOut', 'actOut', 'meetOut', 'attrOut', 'reported']) if (!Array.isArray(o[k])) o[k] = [];

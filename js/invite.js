@@ -4,7 +4,6 @@
 //  - 成立＝合言葉を入れた人が最初のスタンプを押したとき（サーバーが参加の記録で決める。アプリから新しく送るものはない）
 //  - した側：成立1人で +80ページ（月10人まで）・称号「案内人」「三人の案内人」「十人の案内人」（人数は上限なし）
 //  - された側：ボーナスタイム（7日間。スタンプと本のカードのページが2倍・game.js の boostOn）・最初のスタンプに「旅立ち」の枠
-//  - ふたり押し：同じ店・同じ日にスタンプ（サーバーが次の日から返す）。両方にかくれ称号
 //  - 送るのはポリシー 2026-12-20 に同意した人だけ。送るのは端末の番号と合言葉だけ（店・位置・名前は送らない）
 import { INVITE, INVITE_WORDS, INVITE_SINCE, STORE_IOS, STORE_AND } from './config.js?v=1.2.0';
 import { esc, $, todayISO, NATIVE, icon, mobileOS } from './util.js?v=1.2.0';
@@ -16,7 +15,7 @@ import './qr.js?v=1.2.0'; // window.meguriQR（管理画面の qr.js と同じ�
 
 const TABI = { id: '-77', name: '旅立ち', frame: { color: '#2BA59B', label: '旅立ち' } }; // 旅立ちの枠（events.js の限定枠のしくみ。id がマイナス＝アプリの中だけ）
 export const canSend = () => String(S.settings.policy || '') >= INVITE_SINCE;
-const inv = () => (S.invite = S.invite || { code: '', used: null, paid: {}, total: 0, seen: 0, pair: 0, pairSeen: 0, framed: 0, chk: 0 });
+const inv = () => (S.invite = S.invite || { code: '', used: null, paid: {}, total: 0, seen: 0, framed: 0, chk: 0 });
 export const myCode = () => (S.invite && S.invite.code) || '';
 
 async function post(body, ms = 8000) {
@@ -74,7 +73,7 @@ export function showBonusInfo() {
     <div class="actions"><button class="btn primary wide" id="bn-ok">閉じる</button></div>`);
   $('#bn-ok').onclick = () => closeModal();
 }
-// 様子を見る（開いたとき・戻ったとき。30分に1回まで。12/12 6時間→30分：ぶっくまさん「誘ったがわをみてますが、なにもでてないです」＝先に1回聞いていると6時間待ちになっていた）：成立した人数 → 記念のページと称号、ふたり押し
+// 様子を見る（開いたとき・戻ったとき。30分に1回まで。12/12 6時間→30分：ぶっくまさん「誘ったがわをみてますが、なにもでてないです」＝先に1回聞いていると6時間待ちになっていた）：成立した人数 → 記念のページと称号
 export async function refresh(force = false) {
   if (!canSend()) return;
   const I = inv(); if (!force && Date.now() - (I.chk || 0) < 30 * 60 * 1000) return;
@@ -85,12 +84,11 @@ export async function refresh(force = false) {
   let add = 0; const done = j.done && typeof j.done === 'object' ? j.done : {};
   for (const [m, n0] of Object.entries(done)) { if (!/^\d{4}-\d{2}$/.test(m)) continue; const n = Math.min(Math.max(0, n0 | 0), INVITE.perMonth); const have = I.paid[m] || 0; if (n > have) { add += n - have; I.paid[m] = n; } }
   const total = Math.max(0, j.total | 0); const fresh = total - (I.seen || 0); I.total = total; I.seen = total;
-  if (j.pair) I.pair = 1;
   save();
   if (add) G.addPages(add * INVITE.pg);
   if (fresh > 0) toast(fresh === 1 ? `あなたの合言葉で始めた人の旅が始まりました${add ? `　+${add * INVITE.pg}ページ` : ''}` : `あなたの合言葉で始めた人が${fresh}人、旅を始めました${add ? `　+${add * INVITE.pg}ページ` : ''}`, 'ok');
   if (fresh > 0 && add < fresh) setTimeout(() => toast(`記念のページは、1か月に${INVITE.perMonth}人ぶんまでです（称号の人数は、そのまま数えます）`), 4500);
-  refreshHud(); // 称号（案内人・ふたり押し）はここで。お祝いの画面が出る
+  refreshHud(); // 称号（案内人）はここで。お祝いの画面が出る
 }
 // スタンプを押したとき：合言葉を入れた人の、最初のスタンプに「旅立ち」の枠（evr は events.js の onCheckin の返り値。枠を先頭に）
 export function onStamp(st, evr, { near, trial }) {
