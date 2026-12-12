@@ -1,9 +1,9 @@
-// 招待のしくみ（v1.2.0・12/12 依頼文 ④）：合言葉・成立の記念・旅立ちの7日間・旅立ちの枠・誘い状
+// 招待のしくみ（v1.2.0・12/12 依頼文 ④）：合言葉・成立の記念・ボーナスタイム（7日間）・旅立ちの枠・誘い状
 // 設計：本めぐり/設計/案_投稿が生まれる仕組み_2026-12-12.md・依頼文まとめ_開発の会話へ_2026-12-12.md
 //  - 合言葉は1端末に1つ（サーバーの台帳 api/invite.php）。発行はサーバーにつながったとき
 //  - 成立＝合言葉を入れた人が最初のスタンプを押したとき（サーバーが参加の記録で決める。アプリから新しく送るものはない）
 //  - した側：成立1人で +80ページ（月10人まで）・称号「案内人」「三人の案内人」「十人の案内人」（人数は上限なし）
-//  - された側：旅立ちの7日間（スタンプと本のカードのページが2倍・game.js の boostOn）・最初のスタンプに「旅立ち」の枠
+//  - された側：ボーナスタイム（7日間。スタンプと本のカードのページが2倍・game.js の boostOn）・最初のスタンプに「旅立ち」の枠
 //  - ふたり押し：同じ店・同じ日にスタンプ（サーバーが次の日から返す）。両方にかくれ称号
 //  - 送るのはポリシー 2026-12-20 に同意した人だけ。送るのは端末の番号と合言葉だけ（店・位置・名前は送らない）
 import { INVITE, INVITE_WORDS, INVITE_SINCE, STORE_IOS, STORE_AND } from './config.js?v=1.2.0';
@@ -96,7 +96,7 @@ export async function openInvite() {
     <div class="iv-code">${esc(code)}</div>
     ${qr ? `<div class="iv-qr">${qr}</div><p class="muted small" style="text-align:center">店で会ったら、この QR を読んでもらうと早いです</p>` : ''}
     <div class="actions"><button class="btn primary wide" id="iv-send">${icon('share')}誘い状を送る</button><button class="btn wide" id="iv-copy">文面をコピー</button></div>
-    <ul class="plain iv-gift"><li>誘った人：最初のスタンプを押したら <b>+${INVITE.pg}ページ</b>と称号「案内人」（3人・10人で次の称号）</li><li>誘われた人：始めてから7日間、スタンプと本のカードのページが <b>2倍</b>（旅立ちの7日間）＋最初のスタンプに「旅立ち」の枠</li><li>ふたりで同じ日に同じ店で押すと…？</li></ul>
+    <ul class="plain iv-gift"><li>誘った人：最初のスタンプを押したら <b>+${INVITE.pg}ページ</b>と称号「案内人」（3人・10人で次の称号）</li><li>誘われた人：始めてから7日間は <b>ボーナスタイム</b>（スタンプと本のカードのページが2倍）＋最初のスタンプに「旅立ち」の枠</li><li>ふたりで同じ日に同じ店で押すと…？</li></ul>
     <p class="muted small">合言葉はアプリ版のはじめの設定で入れます。機種変更で記録を移すときは、合言葉ではなく「引き継ぎコード」（設定の「記録」）です。${st.invites ? `　これまでに ${st.invites}人が、あなたの合言葉で旅を始めました。` : ''}</p>
     <div class="actions"><button class="btn ghost wide" id="iv-close">閉じる</button></div>`);
   const text = inviteText(code);
@@ -119,7 +119,7 @@ export function bindNudge(root) { root.querySelectorAll('[data-invite]').forEach
 export function setupFieldHTML(pre = '') {
   return `<section class="setup-sec" data-sec="invite"><h3>3. 合言葉（誘われた方だけ）</h3>
     <input type="text" id="su-invite" maxlength="40" placeholder="例：しおり-ねこ-42" autocomplete="off" autocapitalize="off" value="${esc(pre)}">
-    <p class="muted small">友だちから合言葉をもらった方は入れてください。7日間、スタンプと本のカードのページが2倍になります。ない方は空のままで大丈夫です。<br>機種変更は「引き継ぎコード」、招待は「合言葉」です（ここは招待の合言葉）。</p></section>`;
+    <p class="muted small">友だちから合言葉をもらった方は入れてください。7日間、ボーナスタイム（スタンプと本のカードのページが2倍）になります。ない方は空のままで大丈夫です。<br>機種変更は「引き継ぎコード」、招待は「合言葉」です（ここは招待の合言葉）。</p></section>`;
 }
 // 招待ページから届いた合言葉（アプリが開いたリンク・Android のインストールのとき）
 let pending = '';

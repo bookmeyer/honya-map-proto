@@ -19,7 +19,7 @@ export const regularDays = (id) => new Set(S.visits.filter((v) => v.s === id && 
 export function regularRank(days) { let r = 0; REGULAR.forEach((x, i) => { if (days >= x.n) r = i + 1; }); return r; }
 export function regularInfo(id) { const days = regularDays(id); const rank = regularRank(days); const next = REGULAR[rank] || null; const base = rank ? REGULAR[rank - 1].n : 0; return { days, rank, name: rank ? REGULAR[rank - 1].name : '', next, toNext: next ? next.n - days : 0, pct: next ? Math.round(((days - base) / (next.n - base)) * 100) : 100 }; }
 // 物語のページ（行動で増えた分＋歩いた分）と、いまの巻
-// 旅立ちの7日間（v1.2.0・招待）：合言葉を入れてから7日間、スタンプと本のカードのページが2倍（ほかの加算は2倍にしない）
+// ボーナスタイム（v1.2.0・招待。12/12 ぶっくまさん「旅立ちの7日間」から改名）：合言葉を入れてから7日間、スタンプと本のカードのページが2倍（ほかの加算は2倍にしない）
 export const boostOn = () => { const u = S.invite && S.invite.used; return !!(u && Date.now() < Date.parse(u.until)); };
 export const storyPages = () => (S.pg || 0) + pagesTotal();
 export const volume = () => volOf(storyPages());
@@ -116,7 +116,7 @@ export function checkin(st, { near, memo, trial }) {
   if (near) {
     if (!stampedBefore) { S.stamps[st.i] = { d: today, r, trial: trial ? 1 : 0 }; isNew = true; gain += PG.shuFirst + (r === 3 ? PG.rare3 : r === 2 ? PG.rare2 : 0); bump('stamp'); }
     else gain += visitedToday ? 0 : PG.shuRepeat;
-    if (gain && boostOn() && !trial) { extras.push(`🚩 旅立ちの7日間：スタンプのページが2倍 +${gain}ページ`); gain *= 2; } // v1.2.0：店で押した分だけ（推し店・常連度は2倍にしない）
+    if (gain && boostOn() && !trial) { extras.push(`🚩 ボーナスタイム：スタンプのページが2倍 +${gain}ページ`); gain *= 2; } // v1.2.0：店で押した分だけ（推し店・常連度は2倍にしない）
     if (feat && !featGot) { S.featDone[wk] = S.featDone[wk] || []; S.featDone[wk].push(st.i); gain += PG.feat; extras.push(`👑 今週の推し店 +${PG.feat}ページ`); }
     const regAfter = regularRank(regularDays(st.i)); if (regAfter > regBefore && regAfter >= 2) { regUp = regAfter; const x = PG.regular[regAfter - 1] || 0; gain += x; extras.push(`🏮 この店の常連度が「${REGULAR[regAfter - 1].name}」に（来店${regularDays(st.i)}日） +${x}ページ`); }
   } else gain += visitsOf(st.i).length <= 1 ? PG.sumiFirst : (visitedToday ? 0 : PG.sumiRepeat);
@@ -129,7 +129,7 @@ export function toggleWant(id) { const i = S.wants.indexOf(id); if (i >= 0) S.wa
 export function cardBonus(st) { const today = todayISO(); const inStore = !!(S.stamps[st.i] && S.stamps[st.i].d === today) || visitsOf(st.i).some((v) => v.d === today && v.near); return { inStore, total: PG.card + (inStore ? PG.cardInStore : 0) }; }
 export function noteLook(id) { const st = BYID.get(id); if (!st || st.demo) return []; const d = todayISO(); S.daily = S.daily || {}; S.daily[d] = S.daily[d] || {}; const a = (S.daily[d].lookIds = S.daily[d].lookIds || []); S.looks = S.looks || {}; if (!S.looks[id]) S.looks[id] = d; if (!a.includes(id)) { a.push(id); save(); return checkRewards(); } return []; }
 export function makeCard(st, book, why, pub, how = '') {
-  const { total: t0 } = cardBonus(st); const today = todayISO(); const total = boostOn() ? t0 * 2 : t0; // 旅立ちの7日間は2倍（v1.2.0）
+  const { total: t0 } = cardBonus(st); const today = todayISO(); const total = boostOn() ? t0 * 2 : t0; // ボーナスタイムは2倍（v1.2.0）
   S.cards.push(Object.assign({ id: 'c' + Date.now(), s: st.i, sn: st.n, d: today, t: Date.now(), isbn: book ? book.isbn : '', title: book.title, author: book.author || '', publisher: book.publisher || '', cover: book.cover || '', why, pub: pub ? 1 : 0 }, /^(scan|search|free)$/.test(how) ? { how } : {})); // how＝作り方（v1.1.0・特典の「バーコードだけ」に使う。この端末の中だけ）
   if (book && book.isbn && !st.demo && !st.custom) { queueMeet(st.i, String(book.isbn).replace(/[^0-9X]/gi, '').toUpperCase()); queueMeetAttr(book.isbn); } // どの店でどの本に出会ったか（v0.26.0・端末の番号なしで送る）／世代・性別は別に、時間をおいて（v0.29.0。店・日なし）
   bump('card'); const lv = addPages(total); save(); const rewards = checkRewards(); lv.after = volume(); emit('records'); return { total, lv, rewards };

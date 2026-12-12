@@ -120,7 +120,7 @@ export const TITLES = [
   { id: 't_h_early', name: '朝の本屋', kind: 'early', n: 1, hidden: 1, need: '朝8時より前にスタンプ' }, { id: 't_h_pair', name: 'ふたり押し', kind: 'pair', n: 1, hidden: 1, need: '合言葉でつながった人と、同じ日に同じ店でスタンプ' }, { id: 't_h_hashigo', name: 'はしご', kind: 'hashigo', n: 3, hidden: 1, need: '1日に3店でスタンプ' }, { id: 't_h_libbook', name: '本屋と図書館', kind: 'libbook', n: 1, hidden: 1, need: '同じ日に本屋と図書館でスタンプ' },
 ];
 // ---- v1.2.0（12/12 依頼文）：シェア・カード・招待・レビュー ----
-// 招待：成立1人で +80ページ（した側・月10人まで）。入れた側は「旅立ちの7日間」（スタンプと本のカードのページが2倍）
+// 招待：成立1人で +80ページ（した側・月10人まで）。入れた側は「ボーナスタイム」（7日間、スタンプと本のカードのページが2倍）
 export const INVITE = { pg: 80, perMonth: 10, boostDays: 7, link: 'https://meguri.tsunagubooks.com/go?i=' };
 // 合言葉の単語（100語。サーバーの lib/invites.php・招待ページ go.html と同じ並び。リンクには番号で入れる）
 export const INVITE_WORDS = ['しおり', 'ほん', 'えほん', 'ずかん', 'じてん', 'ぶんこ', 'まんが', 'どうわ', 'ものがたり', 'ほんだな', 'ひょうし', 'おび', 'とびら', 'もくじ', 'さくいん', 'いんく', 'えんぴつ', 'ふでばこ', 'てがみ', 'きって',
