@@ -41,28 +41,31 @@ export function invFooter(g, W, H, { base, mx, logo, small, psmall = small, tags
   g.textAlign = 'left';
 }
 // 名前を隠すときの絵（v1.2.0・12/12 ぶっくまさん「お店を出さないバージョンが殺風景」）
-// 店がわかるもの（地図・店名・県・店の写真）は入れない。入れるのは：スタンプの色の光の筋・紙ふぶき・「〇個目」の札・これまでのスタンプ（名前の帯なし）
+// 店がわかるもの（地図・店名・県・店の写真）は入れない。入れるのは：本物ではない町の地図の絵（店ごとに少し変わる・12/12〜）・めぐった道の点線とピン・「〇個目」の札・これまでのスタンプ（名前の帯なし）
 async function hiddenArt(g, W, AH, st, reg, ink, opts) {
   const X = 60, Y = 60, S2 = W - 120, bh = 196, by = Y + AH - 30 - bh, cx = W / 2, cy = Math.round(Y + (by - Y) * 0.565);
   g.save(); rrect(g, X, Y, S2, AH, 36); g.clip();
-  g.fillStyle = '#FFFFFF'; g.fillRect(X, Y, S2, AH); g.fillStyle = ink.main; g.globalAlpha = 0.10; g.fillRect(X, Y, S2, AH); // 地はスタンプの色をうすく（クリーム色に青を重ねると灰色に見えたため白の上に）
-  // 光の筋（スタンプの色）
-  g.globalAlpha = 0.16; const N = 28;
-  for (let i = 0; i < N; i += 2) { const a0 = (i / N) * Math.PI * 2, a1 = ((i + 1) / N) * Math.PI * 2; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, 1100, a0, a1); g.closePath(); g.fill(); }
-  g.globalAlpha = 1;
-  // まるい光
-  const rg = g.createRadialGradient(cx, cy, 40, cx, cy, 330); rg.addColorStop(0, 'rgba(255,255,255,.95)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.beginPath(); g.arc(cx, cy, 330, 0, Math.PI * 2); g.fill();
-  // 紙ふぶき（スタンプのまわり・下の帯にはかけない）
-  const C = [SHU, '#FFD447', '#2F9BFF', '#4FC07A', '#FF7AB6', ink.main];
-  let hs = 0x9e3779b9; const rnd = () => ((hs = Math.imul(hs ^ (hs >>> 15), 2246822507) >>> 0) / 4294967296); // 毎回同じ並び
-  for (let i = 0, k = 0; i < 46 && k < 400; k++) {
-    const x = X + 30 + rnd() * (S2 - 60), y = Y + 24 + rnd() * (by - Y - 40);
-    if (Math.hypot(x - cx, y - cy) < 290 || Math.hypot(x - 210, y - 205) < 125) continue; // スタンプと札の上にはかけない
-    i++;
-    g.save(); g.translate(x, y); g.rotate((i * 0.7) % Math.PI); g.fillStyle = C[i % C.length];
-    if (i % 3 === 0) { g.beginPath(); g.arc(0, 0, 9, 0, Math.PI * 2); g.fill(); } else { g.fillRect(-14, -6, 28, 12); }
-    g.restore();
-  }
+  // 地図の絵（12/12 ぶっくまさん「名前を伏せると殺風景だな」→ 光の筋と紙ふぶきをやめて、本物ではない町の地図を描く。店ごとに少し変わる・場所はわからない）
+  let hs = [...String(st.i)].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261) || 1;
+  const rnd = () => ((hs = Math.imul(hs ^ (hs >>> 15), 2246822507) >>> 0) / 4294967296); // 同じ店なら毎回同じ絵
+  g.fillStyle = '#FFE7A3'; g.fillRect(X, Y, S2, AH); // 地（黄色をうすく）
+  g.fillStyle = '#A6E09A'; // 公園
+  for (let i = 0; i < 3; i++) { g.save(); g.translate(X + 80 + rnd() * (S2 - 160), Y + 60 + rnd() * (AH - 120)); g.rotate(rnd() * Math.PI); g.beginPath(); g.ellipse(0, 0, 130 + rnd() * 110, 70 + rnd() * 60, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
+  { const y0 = Y + AH * (0.25 + rnd() * 0.5), y1 = Y + AH * (0.25 + rnd() * 0.5); g.strokeStyle = '#8CCBFF'; g.lineWidth = 58; g.lineCap = 'butt'; g.beginPath(); g.moveTo(X - 20, y0); g.bezierCurveTo(X + S2 * 0.35, y0 + (rnd() - 0.5) * 300, X + S2 * 0.65, y1 + (rnd() - 0.5) * 300, X + S2 + 20, y1); g.stroke(); } // 川
+  g.strokeStyle = '#FFF8E4'; g.lineCap = 'butt'; // 道
+  for (let i = 0; i < 3; i++) { const x = X + S2 * (0.18 + i * 0.32) + (rnd() - 0.5) * 70, d = (rnd() - 0.5) * 120; g.lineWidth = 26 + rnd() * 12; g.beginPath(); g.moveTo(x - d, Y - 10); g.lineTo(x + d, Y + AH + 10); g.stroke(); }
+  for (let i = 0; i < 3; i++) { const y = Y + AH * (0.16 + i * 0.33) + (rnd() - 0.5) * 60, d = (rnd() - 0.5) * 110; g.lineWidth = 24 + rnd() * 12; g.beginPath(); g.moveTo(X - 10, y - d); g.lineTo(X + S2 + 10, y + d); g.stroke(); }
+  // まるい光（スタンプが地図に沈まないように）
+  const rg = g.createRadialGradient(cx, cy, 60, cx, cy, 270); rg.addColorStop(0, 'rgba(255,255,255,.95)'); rg.addColorStop(0.6, 'rgba(255,255,255,.75)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.beginPath(); g.arc(cx, cy, 270, 0, Math.PI * 2); g.fill();
+  // めぐった道（点線）とピン：スタンプのまわりを1周
+  const rx = Math.min(390, S2 / 2 - 70), ry = Math.max(200, Math.min(cy - Y - 70, by - cy - 40)), P = [];
+  for (let k = 0; k < 8; k++) { const t = -Math.PI / 2 + (k / 8) * Math.PI * 2 + (rnd() - 0.5) * 0.3, j = 0.9 + rnd() * 0.2; P.push([cx + Math.cos(t) * rx * j, cy + Math.sin(t) * ry * j]); }
+  g.save(); g.strokeStyle = SHU; g.lineWidth = 13; g.lineCap = 'round'; g.setLineDash([0.1, 30]); g.beginPath();
+  for (let k = 0; k <= 8; k++) { const a = P[k % 8], b = P[(k + 1) % 8], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (k === 0) g.moveTo(m[0], m[1]); else g.quadraticCurveTo(a[0], a[1], m[0], m[1]); }
+  g.stroke(); g.restore();
+  const pin = (x, y, r, col) => { g.save(); g.translate(x, y - r * 1.9); g.beginPath(); g.moveTo(0, r * 1.9); g.bezierCurveTo(-r * 0.35, r * 1.2, -r, r * 0.6, -r, 0); g.arc(0, 0, r, Math.PI, 0); g.bezierCurveTo(r, r * 0.6, r * 0.35, r * 1.2, 0, r * 1.9); g.closePath(); g.fillStyle = col; g.fill(); g.strokeStyle = INK; g.lineWidth = 4; g.stroke(); g.beginPath(); g.arc(0, 0, r * 0.4, 0, Math.PI * 2); g.fillStyle = '#FFFFFF'; g.fill(); g.lineWidth = 3; g.stroke(); g.restore(); };
+  const PC = ['#2F9BFF', '#3FAE6A', '#FF6FA5', SHU];
+  P.forEach((p, k) => { if (Math.hypot(p[0] - 210, p[1] - 205) < 170 || p[1] > by - 10) return; const m = [(p[0] + P[(k + 1) % 8][0]) / 2, (p[1] + P[(k + 1) % 8][1]) / 2]; if (k % 2 === 0) pin(m[0], m[1] + 8, 30, PC[(k / 2) % PC.length]); });
   // スタンプ（名前の帯なし）
   try { const im = await stampPic(st, 440, Object.assign({ rank: reg.rank, ev: opts.ev || null }, HIDE)); g.save(); g.translate(cx, cy); g.rotate(-0.06); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 28; g.shadowOffsetY = 8; g.drawImage(im, -220, -220, 440, 440); g.restore(); } catch (e) {}
   // 「〇個目」の札
@@ -102,7 +105,7 @@ export async function stampImage(st, opts = {}) {
   const AH = W - 120 - Math.max(0, lines.length * 62 + 60 + W + 44 - (invCode() ? 1206 : 1240)), TY = 60 + AH + 104;
   let mapDrawn = false; const mc = opts.hide ? null : await snapshotAt(st.lo, st.la);
   if (mc) { try { const side = Math.min(mc.width, mc.height), sh = side * AH / (W - 120); g.save(); rrect(g, 60, 60, W - 120, AH, 36); g.clip(); g.drawImage(mc, (mc.width - side) / 2, (mc.height - sh) / 2, side, sh, 60, 60, W - 120, AH); g.restore(); mapDrawn = true; } catch (e) { mapDrawn = false; } }
-  if (!mapDrawn && opts.hide) await hiddenArt(g, W, AH, st, reg, ink, opts); // 名前を隠すとき：地図の代わりの絵（12/12「殺風景」→ 光の筋・〇個目の札・紙ふぶき・これまでのスタンプ）
+  if (!mapDrawn && opts.hide) await hiddenArt(g, W, AH, st, reg, ink, opts); // 名前を隠すとき：地図の代わりの絵（12/12「殺風景」→ 本物ではない町の地図・めぐった道・〇個目の札・これまでのスタンプ）
   else if (!mapDrawn) { g.fillStyle = '#FBEFD6'; rrect(g, 60, 60, W - 120, AH, 36); g.fill(); }
   g.strokeStyle = LINE; g.lineWidth = 4; rrect(g, 60, 60, W - 120, AH, 36); g.stroke();
   if (!opts.hide) { try { const im = await stampPic(st, 380, { rank: reg.rank, ev: opts.ev || null }); g.save(); g.translate(W - 60 - 200, 60 + AH - 200); g.rotate(-0.1); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 28; g.shadowOffsetY = 8; g.drawImage(im, -190, -190, 380, 380); g.restore(); } catch (e) {} }
