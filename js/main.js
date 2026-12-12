@@ -174,4 +174,4 @@ async function boot() {
   window.__honya = { get S() { return S; }, POS, get STORES() { return STORES; }, UI: live(UI0, MU, CU, KU, SU, ST), MAP, J: live(J, R), JU: live(MU, RAD, ZU, SU), RU, E, audio: AUDIO, ver: APP_VER };
 }
 window.addEventListener('error', (e) => { console.error(e.error || e.message); });
-boot().catch((e) => { console.error(e); const t = document.getElementById('toasts'); if (t) { const d = document.createElement('div'); d.className = 'toast warn'; d.textContent = '起動に失敗しました。読み込み直してください'; t.appendChild(d); } });
+boot().catch((e) => { console.error(e); const t = document.getElementById('toasts'); if (t) { const d = document.createElement('div'); d.className = 'toast warn'; d.textContent = '起動に失敗しました。読み込み直してください'; t.appendChild(d); const w = document.createElement('div'); w.className = 'toast'; w.style.fontSize = '12px'; w.textContent = `（原因：${String((e && (e.stack || e.message)) || e).split('\n').slice(0, 2).join(' ／ ').slice(0, 160)}）`; t.appendChild(w); } }); /* 原因の1行も出す（12/12 テスト版で起動に失敗・ぶっくまさんの画面から原因を知るため） */
