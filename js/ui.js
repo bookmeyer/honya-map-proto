@@ -1,13 +1,13 @@
 // 画面の共通の部品：トースト・モーダル・確かめの箱・タブの切りかえ・見出し帯・地図の下のチケット・バーコードの読み取り・書名でさがす・道順のボタン
-import { pagesForVol } from './config.js?v=1.1.0';
-import { gmapDir, $$, icon, $, esc, emit, dist, APPX } from './util.js?v=1.1.0';
-import { S } from './state.js?v=1.1.0';
-import { haptic } from './audio.js?v=1.1.0';
-import { lookupIsbn, lookupBook, searchBooks, coversOf, STORES } from './data.js?v=1.1.0';
-import { POS, hasPos } from './position.js?v=1.1.0';
-import * as MAP from './map.js?v=1.1.0';
-import * as G from './game.js?v=1.1.0';
-import * as E from './events.js?v=1.1.0';
+import { pagesForVol } from './config.js?v=1.2.0';
+import { gmapDir, $$, icon, $, esc, emit, dist, APPX } from './util.js?v=1.2.0';
+import { S } from './state.js?v=1.2.0';
+import { haptic } from './audio.js?v=1.2.0';
+import { lookupIsbn, lookupBook, searchBooks, coversOf, STORES } from './data.js?v=1.2.0';
+import { POS, hasPos } from './position.js?v=1.2.0';
+import * as MAP from './map.js?v=1.2.0';
+import * as G from './game.js?v=1.2.0';
+import * as E from './events.js?v=1.2.0';
 
 export const dirLink = (st, label = '道順') => `<a class="btn" href="${gmapDir(st)}" target="_blank" rel="noopener" data-stop>${label}</a>`;
 export const stopLinks = (root) => $$('[data-stop]', root).forEach((a) => a.addEventListener('click', (e) => e.stopPropagation()));
@@ -30,12 +30,15 @@ export function switchView(v) {
   emit('view', v);
 }
 export function setSub(s) { currentSub = s; emit('view', currentView); }
+let hudOnce = false; // 開いてから1回目の refreshHud か（v1.2.0）
 export function refreshHud() {
   const vol = G.volume(), pg = G.storyPages(), cur = pagesForVol(vol), next = pagesForVol(vol + 1);
   $('#lv-label').textContent = `第${vol}巻`; $('#xp-fill').style.width = `${Math.round(((pg - cur) / (next - cur)) * 100)}%`; $('#lv-btn').title = `第${vol}巻 ${pg}ページ（あと${next - pg}ページで第${vol + 1}巻）`;
   // 新しくもらった称号（v0.34.0）：トーストで静かに1回だけ（音・光・振動なし）。まとめてもらったときは数で
-  const fresh = G.syncTitles();
-  if (fresh.length && S.seen) toast(fresh.length === 1 ? `称号「${fresh[0].name}」をもらいました（めぐり帳で見られます）` : `称号を${fresh.length}こもらいました：${fresh.slice(0, 3).map((t) => `「${t.name}」`).join('')}${fresh.length > 3 ? 'ほか' : ''}（めぐり帳で見られます）`, 'ok');
+  // v1.2.0：ふだんの瞬間にもらった称号は、お祝いの画面に（cards_ui.js）。開いた直後のまとめて（版を上げて引きついだ分など）は、いままでどおりトースト
+  const fresh = G.syncTitles(); const first = !hudOnce; hudOnce = true;
+  if (fresh.length && S.seen && !first) emit('titles-new', fresh);
+  else if (fresh.length && S.seen) toast(fresh.length === 1 ? `称号「${fresh[0].name}」をもらいました（めぐり帳で見られます）` : `称号を${fresh.length}こもらいました：${fresh.slice(0, 3).map((t) => `「${t.name}」`).join('')}${fresh.length > 3 ? 'ほか' : ''}（めぐり帳で見られます）`, 'ok');
   $('#brand-title').textContent = S.settings.handle || G.currentTitle() || '本屋あるき見習い';
   renderMissionChip(); renderEventChip(); renderShopChips();
 }

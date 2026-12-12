@@ -5,10 +5,10 @@
 // 読書と使い方の記録（v0.25.0）：読書の日時・長さ・読んだ場所の種類・移動読書の距離など。本の名前・位置は送らない（queueAct）
 // サーバーに届かないときは、前回読んだ設定で動く。スタンプはいつでも押せる
 // 特典（v1.1.0・サーバー 1.17.0）：特典の番号・対象の本・言葉・期間だけを受け取る（リンクは受け取らない）。対象かどうかはアプリの中で決め、サーバーには何も送らない（gift.js）
-import { EVENTS_API, APP_VER, ACT_SINCE, MEET_SINCE, ATTR_SINCE, VIA_SINCE, COUNT_SINCE } from './config.js?v=1.1.0';
-import { $, emit, prefOf, todayISO, on, openedVia, openedViaOS } from './util.js?v=1.1.0';
-import { S, save } from './state.js?v=1.1.0';
-import { isLib, setFixes } from './data.js?v=1.1.0';
+import { EVENTS_API, APP_VER, ACT_SINCE, MEET_SINCE, ATTR_SINCE, VIA_SINCE, COUNT_SINCE } from './config.js?v=1.2.0';
+import { $, emit, prefOf, todayISO, on, openedVia, openedViaOS } from './util.js?v=1.2.0';
+import { S, save } from './state.js?v=1.2.0';
+import { isLib, setFixes, movePending, rebuild } from './data.js?v=1.2.0';
 
 export const EV = { list: [], permitted: new Set(), cards: new Set(), gifts: [], ok: false, at: 0 };
 const CACHE_KEY = 'meguri_events_v1';
@@ -62,19 +62,27 @@ function applyFixes(f) {
   if (ok && f.pause && typeof f.pause === 'object' && !Array.isArray(f.pause)) for (const [k, v] of Object.entries(f.pause)) if (STORE_ID.test(k) && typeof v === 'string' && pause.size < 5000) pause.set(k, /^\d{4}-\d{2}$/.test(v) ? v : 1);
   if (ok && f.type && typeof f.type === 'object' && !Array.isArray(f.type)) for (const [k, v] of Object.entries(f.type)) if (STORE_ID.test(k) && ['book', 'used', 'both', 'cafe', 'lib', 'none'].includes(v) && typeAll.size < 5000) { typeAll.set(k, v); if (v === 'none') hide.push(k); else type.set(k, v); }
   if (setFixes(closed, rename, adds, hide, move, pause, type)) emit('fixes');
-  creditReports(closed, rename, hide, adds, move, pause, typeAll);
+  creditReports(closed, rename, hide, adds, move, pause, typeAll).catch(() => {});
 }
 // ---- 地図守り・開拓者（v0.26.0。ぶっくまさん 11/19「むしろみんなで作り上げたい」）：自分の報告が、みんなの地図の直しになったら ----
 // この端末が送った報告（S.reported）と、運営が直したもの（fixes）を照らし合わせる。1つにつき1回だけ、ページのおまけ
-function creditReports(closed, rename, hide, adds, move = new Map(), pause = new Map(), type = new Map()) {
+// 報告の番号 → サーバーと同じ印（SHA-256(「meguri-report|」＋番号) の頭16字。サーバー lib/stores.php の store_report_tag）
+async function reportTag(id) { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('meguri-report|' + id)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 16); } catch (e) { return ''; } }
+async function creditReports(closed, rename, hide, adds, move = new Map(), pause = new Map(), type = new Map()) {
   const rep = Array.isArray(S.reported) ? S.reported : []; if (!rep.length) return;
   S.mapFix = S.mapFix || {}; S.mapAdd = S.mapAdd || {}; let fix = 0, add = 0;
   const cl = new Set([...closed, ...hide]);
   for (const r of rep) {
     if ((r.k === 'closed' && cl.has(r.s)) || (r.k === 'rename' && rename.has(r.s)) || (r.k === 'moved' && move.has(r.s)) || (r.k === 'pause' && pause.has(r.s)) || (r.k === 'type' && type.has(r.s))) { if (!S.mapFix[r.s]) { S.mapFix[r.s] = todayISO(); fix++; } }
-    if (r.k === 'add' && typeof r.la === 'number') { const a = adds.find((x) => Math.abs(x.la - r.la) < 0.0015 && Math.abs(x.lo - r.lo) < 0.0018); if (a && !S.mapAdd[a.i]) { S.mapAdd[a.i] = todayISO(); add++; } }
   }
-  if (fix || add) { save(); emit('map-credit', { fix, add }); }
+  // 地図にない店（v1.2.0・12/6 決定）：場所ではなく、報告の番号の印で照らし合わせる（場所を直して載せても「自分が知らせた店」とわかる。150m の縛りはなくした）
+  const addReps = rep.filter((r) => r.k === 'add' && /^u\d{1,16}$/.test(r.s || '')); let moved = 0;
+  if (addReps.length && adds.some((a) => typeof a.r === 'string')) {
+    for (const r of addReps) if (!r.h) r.h = await reportTag(r.s);
+    const byTag = new Map(adds.filter((a) => typeof a.r === 'string').map((a) => [a.r, a]));
+    for (const r of addReps) { const a = r.h && byTag.get(r.h); if (!a) continue; if (!S.mapAdd[a.i]) { S.mapAdd[a.i] = todayISO(); add++; } if (movePending(r.s, a.i)) moved++; }
+  }
+  if (fix || add || moved) { save(); if (moved) { rebuild(); emit('fixes'); } if (fix || add) emit('map-credit', { fix, add, moved }); }
 }
 let evSeq = 0; // 読むのが重なったら、いちばん新しい返事だけ使う（v0.16.0：参加コードを変えた直後に、前の返事で上書きされることがあった）
 export async function loadEvents() {

@@ -2,14 +2,15 @@
 // ぶっくまさん 11/4「ハンドルネームとプロフィール、アイコン設定後にアプリが使えるようにしてほしい。そうしないと入れないはず」
 // → アイコンは絵（12）から選ぶか写真。プロフィールは9問すべて必須（性別だけ「答えない」あり）。もう使っている人も、次に開いたときに（記録はそのまま）
 // ハンドルネームとアイコンは、この端末の中だけ（送らない）。プロフィールは名前以外の答えを統計データとして送る（profile_ui.js・events.js queueProfile）
-import { $, esc, todayISO, icon } from './util.js?v=1.1.0';
-import { S, save } from './state.js?v=1.1.0';
-import * as E from './events.js?v=1.1.0';
-import * as MAP from './map.js?v=1.1.0';
-import { toast, refreshHud, openModal, closeModal } from './ui.js?v=1.1.0';
-import { cleanHandle, makeAvatar } from './settings_ui.js?v=1.1.0';
-import { profileComplete, pointMissing } from './profile_ui.js?v=1.1.0';
-import { showProfileAsk } from './quiz_ui.js?v=1.1.0';
+import { $, esc, todayISO, icon, NATIVE } from './util.js?v=1.2.0';
+import { S, save } from './state.js?v=1.2.0';
+import * as E from './events.js?v=1.2.0';
+import * as MAP from './map.js?v=1.2.0';
+import { toast, refreshHud, openModal, closeModal } from './ui.js?v=1.2.0';
+import { cleanHandle, makeAvatar } from './settings_ui.js?v=1.2.0';
+import { profileComplete, pointMissing } from './profile_ui.js?v=1.2.0';
+import { showProfileAsk } from './quiz_ui.js?v=1.2.0';
+import * as INV from './invite.js?v=1.2.0'; // 合言葉の入力（v1.2.0・アプリ版だけ）
 
 // ---- アイコンの絵（12）：アプリの見た目と同じ、太い墨のふち・べた塗り。選んだら PNG にして持つ ----
 const ST = 'stroke="#1B1B1B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
@@ -110,6 +111,7 @@ export function showSetup(cb) {
   if ($('#setup')) return;
   const s = S.settings;
   let av = s.avatar ? { kind: s.avatarKind || 'photo', url: s.avatar } : null;
+  const invField = NATIVE && !Object.keys(S.stamps).length && !(S.invite && S.invite.used); // 合言葉は、スタンプを押す前だけ（v1.2.0）
   const box = document.createElement('div'); box.id = 'setup'; box.className = 'onboard setup';
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'はじめの設定');
   box.innerHTML = `<div class="onboard-box setup-box">
@@ -120,15 +122,18 @@ export function showSetup(cb) {
     <section class="setup-sec" data-sec="name"><h3>2. ハンドルネーム</h3>
       <input type="text" id="su-name" maxlength="20" placeholder="例：本の虫" autocomplete="nickname" value="${esc(s.handle || '')}">
       <p class="muted small">見出しや、その日の物語に出ます。この端末の中だけに残し、運営には送りません。</p></section>
+    ${invField ? INV.setupFieldHTML(INV.takePending()) : ''}
     <div class="su-foot"><button class="btn primary wide" id="su-go">つぎへ</button></div>
   </div>`;
   document.body.appendChild(box);
   bindAvatarGrid(box, (p) => { av = p; });
-  $('#su-go').onclick = () => {
+  $('#su-go').onclick = async () => {
     const name = cleanHandle($('#su-name').value), miss = [];
     if (!av) miss.push(['[data-sec="icon"]', 'アイコン']);
     if (!name) miss.push(['[data-sec="name"]', 'ハンドルネーム']);
     if (miss.length) { toast(`まだ決まっていないもの：${miss.map((m) => m[1]).join('・')}`, 'warn'); pointMissing(box, box.querySelector(miss[0][0])); return; }
+    const code = invField && $('#su-invite') ? $('#su-invite').value.trim() : '';
+    if (code) { const b = $('#su-go'); b.disabled = true; b.textContent = '合言葉をたしかめています…'; const r = await INV.redeem(code); b.disabled = false; b.textContent = 'つぎへ'; if (!r.ok) { toast(r.msg || '合言葉を入れられませんでした', 'warn'); pointMissing(box, box.querySelector('[data-sec="invite"]')); return; } toast('合言葉を入れました。今日から7日間は「旅立ちの7日間」です', 'ok'); }
     s.handle = name; s.avatar = av.url; s.avatarKind = av.kind; save();
     MAP.setAvatar(av.url); refreshHud(); box.remove();
     const start = () => { toast(`ようこそ、${name}さん。本めぐりを始めましょう`, 'ok'); if (cb) cb(); };

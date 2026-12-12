@@ -1,11 +1,12 @@
 // シェア用の画像（スタンプ・常連度・カード・プレイヤーカード）
-import { prefOf, stars, fmtDate, todayISO } from './util.js?v=1.1.0';
-import { S } from './state.js?v=1.1.0';
-import { stampInk, stampSVG, rarityOf, rarityText } from './data.js?v=1.1.0';
-import { ensureStampData } from './shops.js?v=1.1.0';
-const stampPic = async (st, size, opts) => { await ensureStampData(st); return svgToImage(stampSVG(st, true, size, opts)); }; // スタンプの写真（v0.26.0）は data URL にしてから描く
-import { snapshotAt } from './map.js?v=1.1.0';
-import { regularInfo } from './game.js?v=1.1.0';
+import { prefOf, stars, fmtDate, todayISO } from './util.js?v=1.2.0';
+import { S } from './state.js?v=1.2.0';
+import { stampInk, stampSVG, rarityOf, rarityText } from './data.js?v=1.2.0';
+import { ensureStampData } from './shops.js?v=1.2.0';
+const stampPic = async (st, size, opts) => { await ensureStampData(st); return svgToImage(stampSVG(st, true, size, opts)); };
+const HIDE = { nolabel: 1, photo: '' }; // お店の名前を隠す（v1.2.0）：スタンプの名前の帯と、店から届いた写真を出さない // スタンプの写真（v0.26.0）は data URL にしてから描く
+import { snapshotAt } from './map.js?v=1.2.0';
+import { regularInfo } from './game.js?v=1.2.0';
 
 const PAPER = '#FFF8EA', INK = '#1B1B1B', INK2 = '#5A554D', SHU = '#FF6A48', LINE = '#1B1B1B';
 const DISP = '"Mochiy Pop P One","Zen Maru Gothic","Hiragino Sans",sans-serif', BODY = '"Zen Maru Gothic","Hiragino Sans",sans-serif';
@@ -14,19 +15,20 @@ function wrap(g, text, max) { const lines = []; let cur = ''; for (const ch of S
 function rrect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function footer(g, W, H, tags = '#本めぐり') { g.textAlign = 'left'; g.fillStyle = SHU; g.font = `28px ${DISP}`; g.fillText('本めぐり', 60, H - 56); g.textAlign = 'right'; g.fillStyle = INK2; g.font = `22px ${BODY}`; g.fillText(`${S.settings.handle ? S.settings.handle + '　' : ''}${tags}`, W - 60, H - 56); g.textAlign = 'left'; }
 // スタンプ（地図の切り抜き＋スタンプ）。常連度があれば、その帯も
+// opts.hide（v1.2.0「お店の名前を隠す」）：地図の切り抜き・店名・県を出さない（「今日の本屋さん」「今日の図書館」）
 export async function stampImage(st, opts = {}) {
   const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
   const reg = regularInfo(st.i); const ink = stampInk(st);
   g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
-  let mapDrawn = false; const mc = await snapshotAt(st.lo, st.la);
+  let mapDrawn = false; const mc = opts.hide ? null : await snapshotAt(st.lo, st.la);
   if (mc) { try { const side = Math.min(mc.width, mc.height); g.save(); rrect(g, 60, 60, W - 120, W - 120, 36); g.clip(); g.drawImage(mc, (mc.width - side) / 2, (mc.height - side) / 2, side, side, 60, 60, W - 120, W - 120); g.restore(); mapDrawn = true; } catch (e) { mapDrawn = false; } }
-  if (!mapDrawn) { g.fillStyle = '#FBEFD6'; rrect(g, 60, 60, W - 120, W - 120, 36); g.fill(); }
+  if (!mapDrawn) { g.fillStyle = '#FBEFD6'; rrect(g, 60, 60, W - 120, W - 120, 36); g.fill(); if (opts.hide) { g.save(); rrect(g, 60, 60, W - 120, W - 120, 36); g.clip(); g.globalAlpha = 0.5; const C = [SHU, '#FFD447', '#2F9BFF', '#4FC07A', '#FF7AB6']; for (let i = 0; i < 60; i++) { const x = 80 + ((i * 397) % (W - 160)), y = 80 + ((i * 251) % (W - 160)); g.fillStyle = C[i % 5]; g.beginPath(); g.arc(x, y, 6 + (i % 4) * 3, 0, Math.PI * 2); g.fill(); } g.restore(); } }
   g.strokeStyle = LINE; g.lineWidth = 4; rrect(g, 60, 60, W - 120, W - 120, 36); g.stroke();
-  try { const im = await stampPic(st, 380, { rank: reg.rank, ev: opts.ev || null }); g.save(); g.translate(W - 60 - 200, W - 60 - 200); g.rotate(-0.1); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 28; g.shadowOffsetY = 8; g.drawImage(im, -190, -190, 380, 380); g.restore(); } catch (e) {}
+  try { const im = await stampPic(st, opts.hide ? 520 : 380, Object.assign({ rank: reg.rank, ev: opts.ev || null }, opts.hide ? HIDE : {})); g.save(); if (opts.hide) { g.translate(W / 2, (W - 120) / 2 + 60); g.rotate(-0.06); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 28; g.shadowOffsetY = 8; g.drawImage(im, -260, -260, 520, 520); g.restore(); throw 0; } g.translate(W - 60 - 200, W - 60 - 200); g.rotate(-0.1); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 28; g.shadowOffsetY = 8; g.drawImage(im, -190, -190, 380, 380); g.restore(); } catch (e) {}
   g.fillStyle = INK; g.textAlign = 'left'; g.font = `54px ${DISP}`;
-  const lines = wrap(g, st.n, W - 120).slice(0, 2); lines.forEach((l, i) => g.fillText(l, 60, W + 44 + i * 62));
+  const lines = wrap(g, opts.hide ? (st.t === 'l' ? '今日の図書館' : '今日の本屋さん') : st.n, W - 120).slice(0, 2); lines.forEach((l, i) => g.fillText(l, 60, W + 44 + i * 62));
   let y = W + 44 + lines.length * 62 + 14;
-  g.font = `30px ${BODY}`; g.fillStyle = INK2; g.fillText(`${prefOf(st)}　${stars(rarityOf(st))}　${rarityText(st)}`, 60, y); y += 46;
+  g.font = `30px ${BODY}`; g.fillStyle = INK2; g.fillText(opts.hide ? `${stars(rarityOf(st))}　${rarityText(st)}` : `${prefOf(st)}　${stars(rarityOf(st))}　${rarityText(st)}`, 60, y); y += 46;
   if (opts.regular || reg.rank >= 2) { g.fillStyle = ink.main; rrect(g, 60, y - 34, 520, 54, 27); g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke(); g.fillStyle = INK; g.font = `28px ${DISP}`; g.fillText(`常連度：${reg.name}　来店 ${reg.days}日`, 84, y + 4); y += 66; }
   g.fillStyle = INK2; g.font = `30px ${BODY}`; g.fillText(`${fmtDate((S.stamps[st.i] || {}).d || todayISO())}　スタンプ ${Object.keys(S.stamps).length}個目${opts.ev && opts.ev.ev ? `　${opts.ev.ev}` : ''}`, 60, y);
   footer(g, W, H, opts.tags || '#本めぐり');

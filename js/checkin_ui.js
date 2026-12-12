@@ -1,19 +1,22 @@
 // スタンプを押す：チェックイン → スタンプの画面（道中のまとめ・読書）→ シェア・紙ふぶき
-import { PG, WALK } from './config.js?v=1.1.0';
-import { weekKey, stars, esc, $, fmtDist, icon, $$, emit, fmtMin } from './util.js?v=1.1.0';
-import { S } from './state.js?v=1.1.0';
-import { sfx, haptic } from './audio.js?v=1.1.0';
-import { POS } from './position.js?v=1.1.0';
-import { isFeat, placeWord, rarityOf, pickOpen, BYID, stampSVG, rarityText, stampInk } from './data.js?v=1.1.0';
-import { ensureStampData } from './shops.js?v=1.1.0';
-import * as G from './game.js?v=1.1.0';
-import * as E from './events.js?v=1.1.0';
-import { stampImage, shareBlob } from './share.js?v=1.1.0';
-import * as J from './journey.js?v=1.1.0';
-import * as R from './reading.js?v=1.1.0';
-import { openModal, closeModal, closeSheet, refreshHud, toast } from './ui.js?v=1.1.0';
-import { applyMapStates, openSheet } from './map_ui.js?v=1.1.0';
-import { startCard } from './card_ui.js?v=1.1.0';
+import { PG, WALK } from './config.js?v=1.2.0';
+import { weekKey, stars, esc, $, fmtDist, icon, $$, emit, fmtMin, prefOf } from './util.js?v=1.2.0';
+import { S } from './state.js?v=1.2.0';
+import { sfx, haptic } from './audio.js?v=1.2.0';
+import { POS } from './position.js?v=1.2.0';
+import { isFeat, placeWord, rarityOf, pickOpen, BYID, stampSVG, rarityText, stampInk } from './data.js?v=1.2.0';
+import { ensureStampData } from './shops.js?v=1.2.0';
+import * as G from './game.js?v=1.2.0';
+import * as E from './events.js?v=1.2.0';
+import { stampImage, shareBlob } from './share.js?v=1.2.0';
+import * as J from './journey.js?v=1.2.0';
+import * as R from './reading.js?v=1.2.0';
+import { openModal, closeModal, closeSheet, refreshHud, toast } from './ui.js?v=1.2.0';
+import { applyMapStates, openSheet } from './map_ui.js?v=1.2.0';
+import { startCard } from './card_ui.js?v=1.2.0';
+import * as SK from './sharekit.js?v=1.2.0'; // シェアの1タップ・店名を隠す（v1.2.0）
+import * as INV from './invite.js?v=1.2.0'; // 旅立ちの枠・誘う1行（v1.2.0）
+import { openPrefCard } from './cards_ui.js?v=1.2.0'; // 新しい県で押したときの日本地図のカード（v1.2.0）
 
 // ---------- チェックイン → スタンプ ----------
 export function startCheckin(st, near) {
@@ -24,7 +27,7 @@ export function startCheckin(st, near) {
     <div class="note">位置（座標）は送りません。送るのは、この店の番号と日時など（名前のない、ランダムな番号といっしょに）。</div>
     <div class="actions"><button class="btn primary" id="ci-save">${near ? 'スタンプを押す' : '記録だけ残す'}</button><button class="btn ghost" id="ci-cancel">やめる</button></div>`);
   $('#ci-cancel').onclick = closeModal;
-  $('#ci-save').onclick = () => { const pkBefore = pickOpen(st); const volBefore = G.volume(); const seg = J.arrive(st, { near, trial: POS.fake }); /* 前の店からの道のり・読書（v0.14）。スタンプの記録より先に */ const res = G.checkin(st, { near, memo: $('#ci-memo').value.trim(), trial: POS.fake }); res.sato = near && !POS.fake ? R.satoAt(st.i) : []; ensureStampData(st); /* 本の里帰り（v0.24.0）：読み終えた本と出会った店で押した */ res.lv.before = Math.min(res.lv.before, volBefore); const evr = E.onCheckin(st, { near, trial: POS.fake }); const evPg = evr.bonus.reduce((t, b) => t + b.pg, 0); if (evPg) res.lv.after = G.addPages(evPg).after; /* イベントの参加店で押したページ（v0.17.3） */ closeModal(); closeSheet(); applyMapStates(); refreshHud(); showCapture(st, res, near, evr, seg); if (E.hasCard(st) && !pkBefore && pickOpen(st)) toast('📖 書店員さんの手書きのカードが見られるようになりました（店のページ）', 'ok'); };
+  $('#ci-save').onclick = () => { const pkBefore = pickOpen(st); const volBefore = G.volume(); const prefNew = near && !POS.fake && !G.hasStamp(st.i) && !Object.keys(S.stamps).some((id) => { const s2 = BYID.get(id); return s2 && prefOf(s2) === prefOf(st); }); /* 新しい県（v1.2.0） */ const seg = J.arrive(st, { near, trial: POS.fake }); /* 前の店からの道のり・読書（v0.14）。スタンプの記録より先に */ const res = G.checkin(st, { near, memo: $('#ci-memo').value.trim(), trial: POS.fake }); res.sato = near && !POS.fake ? R.satoAt(st.i) : []; ensureStampData(st); /* 本の里帰り（v0.24.0）：読み終えた本と出会った店で押した */ res.lv.before = Math.min(res.lv.before, volBefore); const evr = E.onCheckin(st, { near, trial: POS.fake }); INV.onStamp(st, evr, { near, trial: POS.fake }); /* 合言葉で始めた人の最初のスタンプに「旅立ち」の枠（v1.2.0） */ res.prefNew = prefNew; const evPg = evr.bonus.reduce((t, b) => t + b.pg, 0); if (evPg) res.lv.after = G.addPages(evPg).after; /* イベントの参加店で押したページ（v0.17.3） */ closeModal(); closeSheet(); applyMapStates(); refreshHud(); showCapture(st, res, near, evr, seg); if (E.hasCard(st) && !pkBefore && pickOpen(st)) toast('📖 書店員さんの手書きのカードが見られるようになりました（店のページ）', 'ok'); };
 }
 // 道中のまとめ（v0.14）：前の店からの距離・歩いたページ・読書・あいだにあった本屋
 function segHTML(st, g) {
@@ -47,17 +50,21 @@ export function showCapture(st, res, near, evr = { frames: [], titles: [], progr
     <div class="gain">+${gain}ページ</div>${(evr.bonus || []).map((b) => `<div class="evline" style="--evc:${esc(b.color)}">${esc(b.ev)}　+${b.pg}ページ（${b.n}店目）</div>`).join('')}
     ${fr ? `<div class="evline" style="--evc:${esc(fr.color)}">${esc(fr.ev)}の${fr.label ? `「${esc(fr.label)}」の` : ''}枠が付いた</div>` : ''}${evr.progress.map((p) => `<div class="lvup">${esc(p.name)}　${Math.min(p.n, p.goal)}/${p.goal}軒</div>`).join('')}${evr.titles.map((t) => `<div class="lvup">🏅 記念の称号「${esc(t)}」</div>`).join('')}
     ${satoHTML}${lv.after > lv.before ? `<div class="lvup">📖 第${lv.after}巻に入った！</div>` : ''}${rewards.map((x) => `<div class="lvup">${esc(x)}</div>`).join('')}${segHTML(st, seg)}
-    <div class="actions" style="margin-top:18px"><button class="btn primary wide" id="cp-card">${icon('barcode')}この${placeWord(st)}で本と出会った</button><div class="muted small" style="grid-column:1/-1;width:100%;text-align:center">買った本の裏のバーコードを読むと +${PG.card}ページ〜</div>${near && !POS.fake && !st.demo && !R.activeTrip() ? `<button class="btn wide" id="cp-read">📖 ここから読む</button><div class="muted small" style="width:100%;text-align:center">読んだ時間だけページが増えます（1分で1ページ）</div>` : ''}${near ? `<button class="btn wide" id="cp-share">${icon('share')}スタンプをシェア</button>` : ''}<button class="btn ghost wide" id="cp-close">閉じる</button></div>`;
+    <div class="actions" style="margin-top:18px"><button class="btn primary wide" id="cp-card">${icon('barcode')}この${placeWord(st)}で本と出会った</button><div class="muted small" style="grid-column:1/-1;width:100%;text-align:center">買った本の裏のバーコードを読むと +${PG.card}ページ〜</div>${near && !POS.fake && !st.demo && !R.activeTrip() ? `<button class="btn wide" id="cp-read">📖 ここから読む</button><div class="muted small" style="width:100%;text-align:center">読んだ時間だけページが増えます（1分で1ページ）</div>` : ''}${near ? `<div class="cp-share">${SK.rowHTML({ card: true })}${res.prefNew ? `<button class="btn wide" id="cp-japan">🗾 新しい県！ 日本地図のカード</button>` : ''}${INV.nudgeHTML()}</div>` : ''}<button class="btn ghost wide" id="cp-close">閉じる</button></div>`;
   $('#capture').hidden = false; $$('#capture .burst, #capture .confetti').forEach((el) => el.remove());
   if (near) { const bb = document.createElement('div'); bb.className = 'burst'; $('#capture').prepend(bb); if (isNew || regUp || lv.after > lv.before || evr.titles.length) confetti($('#capture'), [stampInk(st).main, '#FFD447', '#FFFFFF', '#2F9BFF', '#4FC07A']); }
   $('#cp-close').onclick = () => { $('#capture').hidden = true; openSheet(st.i, true); };
   $('#cp-card').onclick = () => { $('#capture').hidden = true; startCard(st); };
-  if ($('#cp-share')) $('#cp-share').onclick = () => shareStampUI(st);
+  if (near) { SK.bindRow($('#capture'), { kind: 'stamp', text: () => stampText(st, isNew), card: () => openStampCard(st) }); INV.bindNudge($('#capture')); if ($('#cp-japan')) $('#cp-japan').onclick = () => openPrefCard(); } // v1.2.0：できあがった文面を1タップで（画像はおまけ）
   if ($('#cp-read')) $('#cp-read').onclick = () => { $('#capture').hidden = true; emit('read-start', {}); };
   $$('#capture .ts-read [data-undo]').forEach((b) => { b.onclick = () => { const box = b.closest('.ts-read'); if (R.undoRead(box.dataset.r)) { box.textContent = '📖 この読書は記録しませんでした'; refreshHud(); } }; });
   $$('#capture [data-want]').forEach((b) => { b.onclick = () => { const r2 = G.toggleWant(b.dataset.want); b.textContent = r2.on ? '行きたい ✓' : '行きたい'; applyMapStates(); r2.rewards.forEach((x) => toast(x, 'ok')); }; });
 }
-export async function shareStampUI(st, opts = {}) { try { const fr = E.storeFrame(st.i); const tags = [...new Set(['#本めぐり', ...String((fr && fr.hashtag) || '').split(/\s+/).filter(Boolean)])].join(' '); const blob = await stampImage(st, Object.assign({ ev: fr, tags }, opts)); const reg = G.regularInfo(st.i); const text = opts.regular ? `${st.n}の常連度は「${reg.name}」（来店${reg.days}日） ${tags}` : `${st.n}のスタンプを押した${fr ? `（${fr.ev}）` : ''} ${tags}`; const r = await shareBlob(blob, `honya-${st.i}.png`, `${st.n}のスタンプ`, text); if (r !== 'cancel') { G.noteShare(opts.regular ? 'regular' : 'stamp', st.i, r); toast(r === 'saved' ? '画像を保存しました' : 'シェアしました', 'ok'); } } catch (e) { toast('画像にできませんでした', 'warn'); } }
+// スタンプの文面（v1.2.0）：店名（隠せる）・通算の数・#本めぐり（イベントのハッシュタグも）。合言葉とリンクは sharekit が足す
+const tagsOf = (st) => { const fr = E.storeFrame(st.i); return [...new Set(['#本めぐり', ...String((fr && fr.hashtag) || '').split(/\s+/).filter(Boolean)])].join(' '); };
+export function stampText(st, isNew = true) { const n = Object.keys(S.stamps).length, place = SK.placeName(st); return isNew ? `${place}で${SK.hidden() ? '' : '今日の'}スタンプ。通算${n}個目になりました ${tagsOf(st)}` : `${place}に、また来ました。スタンプは通算${n}個 ${tagsOf(st)}`; }
+export function openStampCard(st, opts = {}) { const fr = E.storeFrame(st.i); SK.openCard({ kind: opts.regular ? 'regular' : 'stamp', title: opts.regular ? '常連度のカード' : 'スタンプのカード', filename: `honya-${st.i}.png`, make: () => stampImage(st, Object.assign({ ev: fr, tags: tagsOf(st), hide: SK.hidden() }, opts)), text: () => (opts.regular ? `${SK.placeName(st)}の常連度は「${G.regularInfo(st.i).name}」（来店${G.regularInfo(st.i).days}日） ${tagsOf(st)}` : stampText(st)) }); }
+export async function shareStampUI(st, opts = {}) { openStampCard(st, opts); }
 // ---------- 紙ふぶき（スタンプを押したときの演出） ----------
 function confetti(host, colors) {
   const cv = document.createElement('canvas'); cv.className = 'confetti'; host.appendChild(cv);

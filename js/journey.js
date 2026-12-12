@@ -1,12 +1,12 @@
 // 旅の記録：歩いた距離（ページ）・その日の物語・月のふり返り・行きたい店のお知らせ・投稿の記録・Googleマップの★の読み込み・店と店のあいだ・読書・いま読んでいる本
 // 位置は、アプリを開いて現在地を追っているあいだだけ使う（ブラウザの決まりで、閉じているあいだは測れない）。閉じていたあいだの道のりは、次の店でスタンプを押したときに、前の店からのまっすぐの距離で足す（v0.14）
-import { WALK, RANGE_M, SEG } from './config.js?v=1.1.0';
-import { todayISO, dist, emit, hash32, prefOf, fmtDist, monthKey, fmtMin, APPX } from './util.js?v=1.1.0';
-import { S, save } from './state.js?v=1.1.0';
-import { POS } from './position.js?v=1.1.0';
-import { BYID, STORES, rarityOf } from './data.js?v=1.1.0';
-import * as G from './game.js?v=1.1.0';
-import { activeTrip, tripStale, endTrip, readTimes, readMinOf, allReads, bookTrip } from './reading.js?v=1.1.0';
+import { WALK, RANGE_M, SEG } from './config.js?v=1.2.0';
+import { todayISO, dist, emit, hash32, prefOf, fmtDist, monthKey, fmtMin, APPX } from './util.js?v=1.2.0';
+import { S, save } from './state.js?v=1.2.0';
+import { POS } from './position.js?v=1.2.0';
+import { BYID, STORES, rarityOf } from './data.js?v=1.2.0';
+import * as G from './game.js?v=1.2.0';
+import { activeTrip, tripStale, endTrip, readTimes, readMinOf, allReads, bookTrip } from './reading.js?v=1.2.0';
 
 function dayRec(d = todayISO()) { S.days = S.days || {}; const r = (S.days[d] = S.days[d] || { m: 0, v: 0 }); r.pass = r.pass || {}; r.alert = r.alert || {}; return r; }
 export const pagesOf = (m) => Math.floor((m || 0) / WALK.pageM);
@@ -145,8 +145,19 @@ export function chapter(date = todayISO(), dates = activeDates()) {
   for (const [id, m] of Object.entries(rec.pass || {})) { if (visited.has(id)) continue; const st = BYID.get(id); if (st) lines.push({ s: `行きたかった${st.n}の${fmtDist(m)}そばを通った。${rnd(['次こそは。', '今度は寄り道を。', '覚えておこう。'], id)}` }); }
   const isEmpty = !lines.length;
   if (!isEmpty) lines.push({ s: rnd(['続きは、また明日。', '今日のしおりは、ここに。', 'また次のページへ。'], 'close') });
+  // 物語の手直し（v1.2.0・アプリ版だけ）：行の鍵＝もとの文のハッシュ。直した文に差しかえ、消した行は removed へ（ページ・称号・数字は変わらない）
+  const removed = []; { const ed = APPX ? (S.storyEdit || {})[date] : null; const seen = {}; const keep = [];
+    for (const l of lines) { const h = hash32(l.s).toString(36); const n = (seen[h] = (seen[h] || 0) + 1); l.k = n > 1 ? `${h}n${n}` : h; l.orig = l.s;
+      if (ed && ed[l.k] === null) { removed.push(l); continue; } if (ed && typeof ed[l.k] === 'string') { l.s = ed[l.k]; l.ed = 1; } keep.push(l); }
+    lines.splice(0, lines.length, ...keep); }
   const [y, mo, dd] = date.split('-').map(Number); const dow = new Date(y, mo - 1, dd).getDay();
-  return { no, date, title: `第${no}章　${mo}月${dd}日（${WD[dow]}）`, lines, empty: isEmpty, diary: APPX ? ((S.diary || {})[date] || {}).s || '' : '', blank: date === todayISO() ? 'まだ白紙のページ。現在地を追って歩くと、歩いた分だけページが増え、本屋に寄ると物語が書き足されます。' : 'この日は白紙のページ。', m: rec.m || 0, v: rec.v || 0, pages: pagesOf(rec.m), earned: ((S.pgDay || {})[date] || 0) + pagesOf(rec.m), km: kmOf(rec.m), steps: stepsOf(rec.m), nVisits: vis.length, nStores: visited.size, nCards: cards.length, nRead: allReads().filter((r) => r.d === date).length, nMove: (S.reads || []).filter((r) => r.d === date && !r.off && r.pl && r.pl.k === 'move').length, readMin: allReads().filter((r) => r.d === date).reduce((a, r) => a + (r.min || 0), 0) };
+  return { no, date, title: `第${no}章　${mo}月${dd}日（${WD[dow]}）`, lines, removed, empty: isEmpty, diary: APPX ? ((S.diary || {})[date] || {}).s || '' : '', blank: date === todayISO() ? 'まだ白紙のページ。現在地を追って歩くと、歩いた分だけページが増え、本屋に寄ると物語が書き足されます。' : 'この日は白紙のページ。', m: rec.m || 0, v: rec.v || 0, pages: pagesOf(rec.m), earned: ((S.pgDay || {})[date] || 0) + pagesOf(rec.m), km: kmOf(rec.m), steps: stepsOf(rec.m), nVisits: vis.length, nStores: visited.size, nCards: cards.length, nRead: allReads().filter((r) => r.d === date).length, nMove: (S.reads || []).filter((r) => r.d === date && !r.off && r.pl && r.pl.k === 'move').length, readMin: allReads().filter((r) => r.d === date).reduce((a, r) => a + (r.min || 0), 0) };
+}
+// 物語の行を直す・消す・もとに戻す（v1.2.0）。v：文＝直す／null＝消す／undefined＝もとに戻す
+export function setLine(date, k, v) {
+  S.storyEdit = S.storyEdit || {}; const m = (S.storyEdit[date] = S.storyEdit[date] || {});
+  if (v === undefined) delete m[k]; else m[k] = v === null ? null : String(v).slice(0, 200);
+  if (!Object.keys(m).length) delete S.storyEdit[date]; save();
 }
 export function chapters(limit = 30) { const ds = activeDates(); return [...ds].reverse().slice(0, limit).map((d) => chapter(d, ds)); }
 // ---- 月・年のふり返り（prefix は 'YYYY-MM' か 'YYYY'） ----

@@ -1,21 +1,23 @@
 // 設定の画面と、そこから開くもの：見た目・着せ替え・アイコン・ハンドルネーム・参加コード・送るもののお知らせ・記録を守る・Googleマップの★
-import { SKINS, MAP_SKINS, APP_VER, TRIAL_ON, PROFILE_ON, POLICY_VER } from './config.js?v=1.1.0';
-import { openProfile, profileSummary } from './profile_ui.js?v=1.1.0';
-import { openAvatarPicker } from './setup_ui.js?v=1.1.0';
-import { openGiveCode, openTakeCode, moveReward, fromOf } from './transfer_ui.js?v=1.1.0';
-import { homeTip, inAppName } from './start_ui.js?v=1.1.0';
-import { HOME_WEB } from './appmove_ui.js?v=1.1.0'; // ホーム画面のアイコンから開いている人への言葉（v0.39.3）
-import { $, esc, fmtDist, icon, $$, mobileOS, isStandalone, emit, todayISO, NATIVE } from './util.js?v=1.1.0';
-import { S, save, parseImport, replace, reset, exportJSON } from './state.js?v=1.1.0';
-import { sfx } from './audio.js?v=1.1.0';
-import { POS } from './position.js?v=1.1.0';
-import { addCustom, STORES, DATA_DATE, rebuild, unhideAll } from './data.js?v=1.1.0';
-import * as MAP from './map.js?v=1.1.0';
-import * as E from './events.js?v=1.1.0';
-import * as GI from './gimport.js?v=1.1.0';
-import { openModal, closeModal, toast, refreshHud, switchView, confirmBox } from './ui.js?v=1.1.0';
-import { applyMapStates, updateNear, updateAreaChip, setTrialUI } from './map_ui.js?v=1.1.0';
-import { openInbox } from './inbox_ui.js?v=1.1.0';
+import { SKINS, MAP_SKINS, APP_VER, TRIAL_ON, PROFILE_ON, POLICY_VER } from './config.js?v=1.2.0';
+import { openProfile, profileSummary } from './profile_ui.js?v=1.2.0';
+import { openAvatarPicker } from './setup_ui.js?v=1.2.0';
+import { openGiveCode, openTakeCode, moveReward, fromOf } from './transfer_ui.js?v=1.2.0';
+import { homeTip, inAppName } from './start_ui.js?v=1.2.0';
+import { HOME_WEB } from './appmove_ui.js?v=1.2.0'; // ホーム画面のアイコンから開いている人への言葉（v0.39.3）
+import { $, esc, fmtDist, icon, $$, mobileOS, isStandalone, emit, todayISO, NATIVE } from './util.js?v=1.2.0';
+import { S, save, parseImport, replace, reset, exportJSON } from './state.js?v=1.2.0';
+import { sfx } from './audio.js?v=1.2.0';
+import { POS } from './position.js?v=1.2.0';
+import { addCustom, STORES, DATA_DATE, rebuild, unhideAll } from './data.js?v=1.2.0';
+import * as MAP from './map.js?v=1.2.0';
+import * as E from './events.js?v=1.2.0';
+import * as GI from './gimport.js?v=1.2.0';
+import { openModal, closeModal, toast, refreshHud, switchView, confirmBox } from './ui.js?v=1.2.0';
+import { applyMapStates, updateNear, updateAreaChip, setTrialUI } from './map_ui.js?v=1.2.0';
+import { openInbox } from './inbox_ui.js?v=1.2.0';
+import { openInvite, canSend as invOK } from './invite.js?v=1.2.0'; // 友だちを誘う（v1.2.0）
+import { reviewUrl } from './review.js?v=1.2.0'; // レビューを書く（v1.2.0）
 
 // ---------- Googleマップの★を読み込む ----------
 export function googleHelp() {
@@ -83,6 +85,8 @@ export function renderSettings() {
     <div id="st-diag-out"></div>
     <div class="setting"><div><div class="l">画面の案内</div><div class="s">地図の画面のボタンを、順に指さして説明します</div></div><button class="btn" id="st-tour">もう一度見る</button></div>
     <div class="setting"><div><div class="l">使い方</div><div class="s">はじめての方へ。スタンプの押し方・本のカード・イベントなど</div></div><a class="btn" href="howto.html" target="_blank" rel="noopener">見る</a></div>
+    ${invOK() ? `<div class="setting"><div><div class="l">友だちを誘う</div><div class="s">あなたの合言葉を送ります。始めた人が最初のスタンプを押すと、ふたりに記念が残ります</div></div><button class="btn" id="st-invite">誘う</button></div>` : ''}
+    ${NATIVE ? `<div class="setting"><div><div class="l">レビューを書く</div><div class="s">ストアのレビューの欄を開きます。困りごとは、レビューより下の「お問い合わせ・ご要望」へどうぞ（お返事できます）</div></div><a class="btn" id="st-review" href="${esc(reviewUrl())}" target="_blank" rel="noopener">書く</a></div>` : ''}
     <div class="setting"><div><div class="l">お問い合わせ・ご要望</div><div class="s">使い方の質問・不具合・こんな機能がほしい・取材など（v0.37.0）</div></div><button class="btn" id="st-contact">送る</button></div>
     <div class="setting"><div><div class="l">書店・図書館の方へ</div><div class="s">Xに #本めぐり をつけるだけで、お店の投稿が自動で並びます（無料）。参加のお申し込みはこちら</div></div><button class="btn" id="st-shopjoin">申し込む</button></div>
     <div class="setting"><div><div class="l">プライバシーポリシー</div><div class="s">運営に届くもの・使い方・消し方</div></div><a class="btn" href="privacy.html" target="_blank" rel="noopener">見る</a></div>
@@ -111,6 +115,7 @@ export function renderSettings() {
   $('#st-sound').onclick = () => { s.sound = !s.sound; s.soundV23 = 1; /* 自分で選んだ音は、次に開いたときもそのまま */ save(); renderSettings(); if (s.sound) sfx.click(); };
   $('#st-tour').onclick = () => emit('tour');
   $('#st-contact').onclick = () => openInbox('contact'); // 窓口（v0.37.0）
+  if ($('#st-invite')) $('#st-invite').onclick = () => openInvite(); // 友だちを誘う（v1.2.0）
   $('#st-shopjoin').onclick = () => openInbox('join'); // 参加コードの #st-join と別の名前に（v0.37.9。同じ名前で、押しても開かなかった）
   $('#st-tc-give').onclick = () => openGiveCode();
   $('#st-tc-take').onclick = () => openTakeCode(renderSettings); // 引き継ぎコード（v0.22.0）
@@ -180,7 +185,7 @@ export function privacyNotice() {
 // ---------- プライバシーポリシーのお知らせ（v0.20.1）：もう使っている人に一度だけ。「わかった」で同意 ----------
 export function policyNotice(after) {
   const changed = !!S.settings.policy; // 前の版に同意している人には「変えました」
-  openModal(`<h2>プライバシーポリシーを${changed ? '変えました' : '載せました'}</h2>${changed ? `<ul class="plain">${String(S.settings.policy) < '2026-11-26' ? '<li><b>Android・iPhone のアプリ版</b>のことを書きました（読書中の表示・バーコードを読むときのカメラ・日記と自分の本屋は、スマートフォンの中だけです）</li><li>使い方の記録に、<b>1分読む・読書カード・自分の本屋・日記・「ほしい」の回数</b>を足しました（日記の文や本の名前は送りません）</li>' : ''}${String(S.settings.policy) < '2026-11-24' ? '<li><b>参加のお申し込み</b>と<b>お問い合わせ・ご要望</b>の窓口を作りました（設定の「お問い合わせ・ご要望」）</li>' : ''}${String(S.settings.policy) < '2026-11-22' ? '<li>店のページの「いま行くと、出会えるもの」に、<b>お店が X に #本めぐり を付けて投稿したもの</b>を、X の画面のまま出せるようにしました。その投稿が画面に出たときに X の部品を読み込むので、見たことが X に伝わります。設定の「お店の X の投稿を表示しない」で止められます</li>' : ''}${String(S.settings.policy) < '2026-11-20b' ? '<li><b>9つの質問（プロフィール）</b>は、始めるときか、はじめてスタンプを押した次の日などに答えていただくようにしました</li><li>本めぐりを開いた日に、<b>どこで開いたか</b>（SNSなどのアプリの中・ブラウザ・ホーム画面のアイコン・パソコンのどれか）を添えて送るようにしました。使い始める人が、どこで止まっているかを知るためです</li>' : ''}${String(S.settings.policy) < '2026-11-20' ? '<li>本のカードを作ったとき、<b>本の番号（ISBN）と月に、プロフィールの世代と性別を添えて</b>送るようにしました。店の番号・日付・端末の番号はつけないので、誰のカードかはわかりません。「この本は30代の女性に多い」を数えるためです。設定の「出会った本に世代と性別を添える」で止められます</li>' : ''}${String(S.settings.policy) < '2026-11-19b' ? '<li>本のカードを作ったとき、<b>店の番号・本の番号・日付だけ</b>を、端末の番号をつけずに送るようにしました（誰のカードかは運営にもわかりません）。「この店でこの本に出会った人が○人」を数えるためです</li><li>人数の集計（ひとりが特定されない統計）を、本屋さん・出版社などに、有償または無償で提供することがあると書きました</li><li>利用規約を作りました（使うときのきまり・お店の方への約束）</li>' : ''}${String(S.settings.policy) < '2026-11-19' ? '<li>読書の記録の一部を送るようにしました：読んだ日と時刻（何時まで）・読んだ長さ・読んだ場所の種類（移動読書／本屋のそば／その場で）・移動読書の距離。本を読み終えた・里帰り・1冊の旅を開いた／シェアした、と、1日1回「開いた」ことも。読書の機能がどう使われているかを見るためです</li><li><b>本の名前・読んだ場所・名前は送りません</b></li>' : ''}${String(S.settings.policy) < '2026-11-04b' ? '<li>はじめるときに、ハンドルネーム・アイコン・プロフィールを決めていただきます（プロフィールは、名前以外の答えを統計データとして使います）</li><li>参加の記録（スタンプを押した店と日時など）は、本めぐりを使うあいだ、いつも送ります</li><li>引き継ぎコードで、記録を暗号にして24時間だけ預けられるようにしました</li>' : ''}</ul>` : '<p>運営に届くもの（参加の記録・読書と使い方の記録・店の情報の報告・プロフィール）と、その使い方・持つ期間・消し方をまとめました。</p>'}<p>使い続けると、同意したことになります。</p><p class="muted small">名前・メールアドレス・位置は、これまでどおり送りません（お問い合わせなどの窓口で、書いていただいたときだけ受け取ります）。</p><div class="actions"><a class="btn" href="privacy.html" target="_blank" rel="noopener">ポリシー</a><a class="btn" href="terms.html" target="_blank" rel="noopener">利用規約</a><button class="btn primary" id="pol-ok">わかった</button></div>`);
+  openModal(`<h2>プライバシーポリシーを${changed ? '変えました' : '載せました'}</h2>${changed ? `<ul class="plain">${String(S.settings.policy) < '2026-12-20' ? '<li><b>友だちを誘う</b>（アプリ版）：合言葉を作るときに端末ごとの番号を送り、合言葉との結びつきを預かります。誘われた人が最初のスタンプを押したときは、どの合言葉からかを記録します（数と日付だけ。どの店かは入れません）</li><li><b>シェアのボタンが押された回数</b>を数えます（カードの種類だけ。端末ごとの番号は付けません）。カードと文面はスマートフォンの中で作り、運営には送りません</li>' : ''}${String(S.settings.policy) < '2026-11-26' ? '<li><b>Android・iPhone のアプリ版</b>のことを書きました（読書中の表示・バーコードを読むときのカメラ・日記と自分の本屋は、スマートフォンの中だけです）</li><li>使い方の記録に、<b>1分読む・読書カード・自分の本屋・日記・「ほしい」の回数</b>を足しました（日記の文や本の名前は送りません）</li>' : ''}${String(S.settings.policy) < '2026-11-24' ? '<li><b>参加のお申し込み</b>と<b>お問い合わせ・ご要望</b>の窓口を作りました（設定の「お問い合わせ・ご要望」）</li>' : ''}${String(S.settings.policy) < '2026-11-22' ? '<li>店のページの「いま行くと、出会えるもの」に、<b>お店が X に #本めぐり を付けて投稿したもの</b>を、X の画面のまま出せるようにしました。その投稿が画面に出たときに X の部品を読み込むので、見たことが X に伝わります。設定の「お店の X の投稿を表示しない」で止められます</li>' : ''}${String(S.settings.policy) < '2026-11-20b' ? '<li><b>9つの質問（プロフィール）</b>は、始めるときか、はじめてスタンプを押した次の日などに答えていただくようにしました</li><li>本めぐりを開いた日に、<b>どこで開いたか</b>（SNSなどのアプリの中・ブラウザ・ホーム画面のアイコン・パソコンのどれか）を添えて送るようにしました。使い始める人が、どこで止まっているかを知るためです</li>' : ''}${String(S.settings.policy) < '2026-11-20' ? '<li>本のカードを作ったとき、<b>本の番号（ISBN）と月に、プロフィールの世代と性別を添えて</b>送るようにしました。店の番号・日付・端末の番号はつけないので、誰のカードかはわかりません。「この本は30代の女性に多い」を数えるためです。設定の「出会った本に世代と性別を添える」で止められます</li>' : ''}${String(S.settings.policy) < '2026-11-19b' ? '<li>本のカードを作ったとき、<b>店の番号・本の番号・日付だけ</b>を、端末の番号をつけずに送るようにしました（誰のカードかは運営にもわかりません）。「この店でこの本に出会った人が○人」を数えるためです</li><li>人数の集計（ひとりが特定されない統計）を、本屋さん・出版社などに、有償または無償で提供することがあると書きました</li><li>利用規約を作りました（使うときのきまり・お店の方への約束）</li>' : ''}${String(S.settings.policy) < '2026-11-19' ? '<li>読書の記録の一部を送るようにしました：読んだ日と時刻（何時まで）・読んだ長さ・読んだ場所の種類（移動読書／本屋のそば／その場で）・移動読書の距離。本を読み終えた・里帰り・1冊の旅を開いた／シェアした、と、1日1回「開いた」ことも。読書の機能がどう使われているかを見るためです</li><li><b>本の名前・読んだ場所・名前は送りません</b></li>' : ''}${String(S.settings.policy) < '2026-11-04b' ? '<li>はじめるときに、ハンドルネーム・アイコン・プロフィールを決めていただきます（プロフィールは、名前以外の答えを統計データとして使います）</li><li>参加の記録（スタンプを押した店と日時など）は、本めぐりを使うあいだ、いつも送ります</li><li>引き継ぎコードで、記録を暗号にして24時間だけ預けられるようにしました</li>' : ''}</ul>` : '<p>運営に届くもの（参加の記録・読書と使い方の記録・店の情報の報告・プロフィール）と、その使い方・持つ期間・消し方をまとめました。</p>'}<p>使い続けると、同意したことになります。</p><p class="muted small">名前・メールアドレス・位置は、これまでどおり送りません（お問い合わせなどの窓口で、書いていただいたときだけ受け取ります）。</p><div class="actions"><a class="btn" href="privacy.html" target="_blank" rel="noopener">ポリシー</a><a class="btn" href="terms.html" target="_blank" rel="noopener">利用規約</a><button class="btn primary" id="pol-ok">わかった</button></div>`);
   $('#pol-ok').onclick = () => { S.settings.policy = POLICY_VER; S.settings.privacyV10 = 1; save(); E.noteOpen(); closeModal(); if (after) after(); };
 }
 // ---------- 記録を守る：ホーム画面に追加（v0.10.1） ----------

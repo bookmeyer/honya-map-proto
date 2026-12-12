@@ -1,40 +1,42 @@
 // 起動：記録を読み、データを取り、地図を出し、部品をつなぐ
-import { APP_VER, TRIAL_ON, POLICY_VER, MAP_CREDIT } from './config.js?v=1.1.0';
-import { $, on, $$, isStandalone, mobileOS, emit, NATIVE, APPX_READ } from './util.js?v=1.1.0';
-import { load, S, save } from './state.js?v=1.1.0';
-import * as AUDIO from './audio.js?v=1.1.0';
-import { POS, setPos, setFollow, jumped } from './position.js?v=1.1.0';
-import { loadAll, STORES } from './data.js?v=1.1.0';
-import * as MAP from './map.js?v=1.1.0';
-import * as E from './events.js?v=1.1.0';
-import * as SH from './shops.js?v=1.1.0';
-import * as G from './game.js?v=1.1.0';
-import { renderShopChips } from './ui.js?v=1.1.0';
-import * as J from './journey.js?v=1.1.0';
-import * as R from './reading.js?v=1.1.0';
-import { toast, closeSheet, refreshHud, currentView, switchView, setSub, closeModal } from './ui.js?v=1.1.0';
-import { NEAR, openSheet, refreshSheet, applyMapStates, updateNear, showWantAlerts, updateAreaChip, setupSearch, watchDock, locate, setTrialUI, warp, goPrefHome, updateBubbles, jumpTo } from './map_ui.js?v=1.1.0';
-import * as RU from './reading_ui.js?v=1.1.0';
-import { renderRadar } from './radar_ui.js?v=1.1.0';
-import { renderZukan } from './zukan_ui.js?v=1.1.0';
-import { renderMissions, openEventStores } from './mission_ui.js?v=1.1.0';
-import { joinNotice, privacyNotice, policyNotice, renderSettings, applyTheme } from './settings_ui.js?v=1.1.0';
-import * as ST from './start_ui.js?v=1.1.0'; // はじめの画面・SNSの中の帯・ホーム画面に追加の声かけ・「移りました」の帯（v0.28.0）
-import { showOnboarding } from './onboard_ui.js?v=1.1.0';
-import * as AM from './appmove_ui.js?v=1.1.0'; // ブラウザ版からアプリへの引っ越しの案内（v0.39.2・12/1 アプリ公開）
-import * as UI0 from './ui.js?v=1.1.0'; // 試す入口（__honya）用
-import * as MU from './map_ui.js?v=1.1.0'; // 試す入口（__honya）用
-import * as CU from './checkin_ui.js?v=1.1.0'; // 試す入口（__honya）用
-import * as KU from './card_ui.js?v=1.1.0'; // 試す入口（__honya）用
-import * as SU from './settings_ui.js?v=1.1.0'; // 試す入口（__honya）用
-import * as RAD from './radar_ui.js?v=1.1.0'; // 試す入口（__honya）用
-import * as ZU from './zukan_ui.js?v=1.1.0'; // 試す入口（__honya）用
-import { startTour, autoTour } from './tour_ui.js?v=1.1.0';
-import { requireSetup, setupDone } from './setup_ui.js?v=1.1.0';
-import * as QZ from './quiz_ui.js?v=1.1.0'; // 9つの質問（v0.33.0）
-import * as MSH from './myshop.js?v=1.1.0'; // 自分の本屋（v0.39.0）
-import * as MSU from './myshop_ui.js?v=1.1.0';
-import * as RC from './readcard.js?v=1.1.0'; // 読書カード（v0.39.0）
+import { APP_VER, TRIAL_ON, POLICY_VER, MAP_CREDIT } from './config.js?v=1.2.0';
+import { $, on, $$, isStandalone, mobileOS, emit, NATIVE, APPX_READ } from './util.js?v=1.2.0';
+import { load, S, save } from './state.js?v=1.2.0';
+import * as AUDIO from './audio.js?v=1.2.0';
+import { POS, setPos, setFollow, jumped } from './position.js?v=1.2.0';
+import { loadAll, STORES } from './data.js?v=1.2.0';
+import * as MAP from './map.js?v=1.2.0';
+import * as E from './events.js?v=1.2.0';
+import * as SH from './shops.js?v=1.2.0';
+import * as G from './game.js?v=1.2.0';
+import { renderShopChips } from './ui.js?v=1.2.0';
+import * as J from './journey.js?v=1.2.0';
+import * as R from './reading.js?v=1.2.0';
+import { toast, closeSheet, refreshHud, currentView, switchView, setSub, closeModal } from './ui.js?v=1.2.0';
+import { NEAR, openSheet, refreshSheet, applyMapStates, updateNear, showWantAlerts, updateAreaChip, setupSearch, watchDock, locate, setTrialUI, warp, goPrefHome, updateBubbles, jumpTo } from './map_ui.js?v=1.2.0';
+import * as RU from './reading_ui.js?v=1.2.0';
+import { renderRadar } from './radar_ui.js?v=1.2.0';
+import { renderZukan } from './zukan_ui.js?v=1.2.0';
+import { renderMissions, openEventStores } from './mission_ui.js?v=1.2.0';
+import { joinNotice, privacyNotice, policyNotice, renderSettings, applyTheme } from './settings_ui.js?v=1.2.0';
+import * as ST from './start_ui.js?v=1.2.0'; // はじめの画面・SNSの中の帯・ホーム画面に追加の声かけ・「移りました」の帯（v0.28.0）
+import { showOnboarding } from './onboard_ui.js?v=1.2.0';
+import * as AM from './appmove_ui.js?v=1.2.0'; // ブラウザ版からアプリへの引っ越しの案内（v0.39.2・12/1 アプリ公開）
+import * as UI0 from './ui.js?v=1.2.0'; // 試す入口（__honya）用
+import * as MU from './map_ui.js?v=1.2.0'; // 試す入口（__honya）用
+import * as CU from './checkin_ui.js?v=1.2.0'; // 試す入口（__honya）用
+import * as KU from './card_ui.js?v=1.2.0'; // 試す入口（__honya）用
+import * as SU from './settings_ui.js?v=1.2.0'; // 試す入口（__honya）用
+import * as RAD from './radar_ui.js?v=1.2.0'; // 試す入口（__honya）用
+import * as ZU from './zukan_ui.js?v=1.2.0'; // 試す入口（__honya）用
+import { startTour, autoTour } from './tour_ui.js?v=1.2.0';
+import { requireSetup, setupDone } from './setup_ui.js?v=1.2.0';
+import * as QZ from './quiz_ui.js?v=1.2.0'; // 9つの質問（v0.33.0）
+import * as MSH from './myshop.js?v=1.2.0'; // 自分の本屋（v0.39.0）
+import * as MSU from './myshop_ui.js?v=1.2.0';
+import * as RC from './readcard.js?v=1.2.0'; // 読書カード（v0.39.0）
+import * as INV from './invite.js?v=1.2.0'; // 招待（v1.2.0）
+import './cards_ui.js?v=1.2.0'; // 称号のお祝いの画面（v1.2.0。titles-new を聞く）
 
 async function boot() {
   if (ST.lineEscape()) return; ST.stripLineMark(); // LINE の中なら、Safari／Chrome で開き直してもらう（v0.28.0）
@@ -82,9 +84,12 @@ async function boot() {
   on('map-credit', ({ fix, add }) => { const pg = fix * MAP_CREDIT.fix + add * MAP_CREDIT.add; /* v0.29.0：直し +100・地図にない店 +150 */ G.addPages(pg); refreshHud(); toast(`あなたの報告で、みんなの地図が${add ? '広がり' : '直り'}ました。ありがとうございます（+${pg}ページ${add ? '・称号「開拓者」' : '・称号「地図守り」'}）`, 'ok'); }); // 地図守り・開拓者（v0.26.0）
   SH.loadShops(); setInterval(() => { if (document.visibilityState === 'visible') SH.loadShops(); }, 15 * 60 * 1000);
   E.loadEvents(); setInterval(() => { if (document.visibilityState === 'visible') E.loadEvents(); }, 10 * 60 * 1000);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (Date.now() - E.EV.at > 5 * 60 * 1000) E.loadEvents(); E.noteOpen(); E.flushSoon(1000); RU.checkForgot(); }); // 読書の「おわる」の押し忘れ：開いたときに聞く（v0.23.0）
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (Date.now() - E.EV.at > 5 * 60 * 1000) E.loadEvents(); E.noteOpen(); E.flushSoon(1000); RU.checkForgot(); INV.refresh(); }); // 招待の成立（6時間に1回まで。v1.2.0） // 読書の「おわる」の押し忘れ：開いたときに聞く（v0.23.0）
   window.addEventListener('online', () => E.flushSoon(500)); E.flushSoon(4000); setTimeout(() => E.noteOpen(), 3000); // その日に開いた（1日1回。ポリシー 2026-11-19 に同意した人だけ。v0.25.0）
   setupSearch(); refreshHud(); RU.renderReadBtn();
+  setTimeout(() => INV.refresh(), 5000); // 招待の成立・ふたり押し（合言葉を作った人・入れた人だけ。v1.2.0）
+  const NI = window.__meguriNative; // 招待のリンク・Android のインストールの referrer から届いた合言葉（v1.2.0）
+  if (NI) { NI.onInvite = (p) => INV.receive(INV.codeOfParam(p)); const held = NI.takeInvite ? NI.takeInvite() : ''; if (held) NI.onInvite(held); }
   $$('#tabs button').forEach((b) => b.addEventListener('click', () => { AUDIO.unlock(); switchView(b.dataset.view); }));
   $$('.segmented button').forEach((b) => b.addEventListener('click', () => setSub(b.dataset.sub)));
   $('#sheet-close').onclick = closeSheet;

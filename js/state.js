@@ -1,6 +1,6 @@
 // 記録（この端末の中だけ）。版の違いを吸収して読み込み、まとめて書き込む
-import { SKINS, MAP_SKINS, STORAGE_KEY, LEGACY_KEYS, APP_VER, PROFILE_Q, DIARY_MAX } from './config.js?v=1.1.0';
-import { $, emit, debounce, NATIVE } from './util.js?v=1.1.0';
+import { SKINS, MAP_SKINS, STORAGE_KEY, LEGACY_KEYS, APP_VER, PROFILE_Q, DIARY_MAX } from './config.js?v=1.2.0';
+import { $, emit, debounce, NATIVE } from './util.js?v=1.2.0';
 
 export const empty = () => ({
   v: 4, visits: [], cards: [], wants: [], custom: [], stamps: {}, pg: 0, pgDay: {},
@@ -41,6 +41,15 @@ function cleanShop(x, str) {
     pick: ok(x.pick) && typeof x.pick.title === 'string' && x.pick.title ? Object.assign(cleanBook(x.pick, str), { note: str(x.pick.note, 100) }) : null,
     own: (Array.isArray(x.own) ? x.own : []).filter((b) => ok(b) && typeof b.title === 'string' && b.title && typeof b.id === 'string').slice(-500).map((b) => cleanBook(b, str)) }; // 貸した本は 11/26 にやめた（ぶっくまさん「いりません」）
 }
+// 招待（v1.2.0）：合言葉・入れた合言葉の7日間・記念のページを足した数（月ごと）・成立した人数・ふたり押し
+const INV_CODE = /^[\u3041-\u309f]{1,8}-[\u3041-\u309f]{1,8}-\d{2}$/;
+function cleanInvite(x) {
+  if (!x || typeof x !== 'object') return null;
+  const u = x.used && typeof x.used === 'object' && !Number.isNaN(Date.parse(x.used.until)) ? { at: String(x.used.at || '').slice(0, 40), until: String(x.used.until).slice(0, 40) } : null;
+  const paid = {}; if (x.paid && typeof x.paid === 'object') for (const [k, v] of Object.entries(x.paid)) if (/^\d{4}-\d{2}$/.test(k) && Number.isInteger(v) && v >= 0 && v <= 99) paid[k] = v;
+  const int = (v) => (Number.isInteger(v) && v >= 0 ? v : 0);
+  return { code: typeof x.code === 'string' && INV_CODE.test(x.code) ? x.code : '', used: u, paid, total: int(x.total), seen: int(x.seen), pair: x.pair ? 1 : 0, pairSeen: x.pairSeen ? 1 : 0, framed: x.framed ? 1 : 0, chk: num(x.chk) };
+}
 function sanitize(o) {
   for (const k of ['visits', 'cards', 'wants', 'custom', 'posts', 'shares', 'reading', 'trips', 'reads', 'evTitles', 'outbox', 'repOut', 'actOut', 'meetOut', 'attrOut', 'reported']) if (!Array.isArray(o[k])) o[k] = [];
   for (const k of ['stamps', 'pgDay', 'claimedW', 'claimedD', 'rallyDone', 'featDone', 'looks', 'hidden', 'renames', 'days', 'evLog', 'picks', 'mapFix', 'mapAdd']) o[k] = plain(o[k]);
@@ -66,6 +75,9 @@ function sanitize(o) {
   for (const [k, v] of Object.entries(o.picks)) { if (!ok(v) || typeof v.title !== 'string') { delete o.picks[k]; continue; } o.picks[k] = { v: num(v.v), title: str(v.title, 80), author: str(v.author, 60), isbn: str(v.isbn, 13), who: str(v.who, 20), shelf: str(v.shelf, 40), hint: str(v.hint, 40), pics: num(v.pics), d: isDay(v.d) ? v.d : '' }; } // 開いた書店員さんの1冊（v0.26.0）
   o.diary = plain(o.diary); for (const [k, v] of Object.entries(o.diary)) { if (!isDay(k) || !ok(v) || typeof v.s !== 'string' || !v.s.trim()) delete o.diary[k]; else o.diary[k] = { s: v.s.slice(0, DIARY_MAX), t: num(v.t) }; } // 日記（v0.39.0。日付ごと・端末の中だけ）
   o.shop = cleanShop(o.shop, str); // 自分の本屋（v0.39.0）
+  o.invite = cleanInvite(o.invite); if (!o.invite) delete o.invite; // 招待（v1.2.0）
+  if (!Array.isArray(o.pend)) o.pend = []; o.pend = o.pend.filter((p) => ok(p) && typeof p.i === 'string' && /^u\d{1,16}$/.test(p.i) && typeof p.n === 'string' && p.n.length <= 80 && Number.isFinite(p.la) && Number.isFinite(p.lo) && (p.to == null || (typeof p.to === 'string' && /^s\d{1,9}$/.test(p.to)))).slice(-200); // 確かめ中の店（v1.2.0）
+  o.storyEdit = plain(o.storyEdit); for (const [k, v] of Object.entries(o.storyEdit)) { if (!isDay(k) || !ok(v)) { delete o.storyEdit[k]; continue; } const m = {}; for (const [i, t] of Object.entries(plain(v))) if (/^[0-9a-z]{1,16}$/.test(i) && (t === null || (typeof t === 'string' && t.length <= 200))) m[i] = t; if (Object.keys(m).length) o.storyEdit[k] = m; else delete o.storyEdit[k]; } // 物語の手直し（v1.2.0・行の番号→直した文／null＝消した。端末の中だけ）
   for (const [k, v] of Object.entries(o.stamps)) if (!ok(v) || !isDay(v.d)) delete o.stamps[k];
   for (const [k, v] of Object.entries(o.days)) if (!isDay(k) || !ok(v)) delete o.days[k]; else { v.m = num(v.m); v.v = num(v.v); }
   for (const [k, v] of Object.entries(o.pgDay)) if (!isDay(k)) delete o.pgDay[k]; else o.pgDay[k] = num(v);
@@ -88,6 +100,8 @@ function sanitize(o) {
   for (const k of ['oneNudge', 'shopAsk']) if (s[k] != null && s[k] !== 1) delete s[k]; // 1分読むの「あとで」のお知らせ・開店しませんか（v0.39.0）
   if (s.rcNote != null && !(typeof s.rcNote === 'string' && /^\d{4}-\d{2}$/.test(s.rcNote))) delete s.rcNote; // 読書カードの「先月のカード」のお知らせ（v0.39.0） // 開いた日を数える・9つの質問を「あとで」にした日（v0.33.0。端末の中だけ）
   if (s.movedStay != null && s.movedStay !== 1) delete s.movedStay;
+  for (const k of ['hideShop', 'shareInv']) if (s[k] != null && s[k] !== 0 && s[k] !== 1) delete s[k]; // シェア：お店の名前を隠す・合言葉とリンクを入れる（v1.2.0。hideShop はまだ選んでいない人は無い）
+  if (s.revAt != null && !(typeof s.revAt === 'number' && Number.isFinite(s.revAt))) delete s.revAt; // レビューのお願いを出した時（v1.2.0）
   if (s.meetAttr != null && typeof s.meetAttr !== 'boolean') delete s.meetAttr; // 出会った本に世代と性別を添える（v0.29.0。はじめはオン）
   s.joinCode = typeof s.joinCode === 'string' && /^[a-z0-9_-]{2,40}$/.test(s.joinCode) ? s.joinCode : '';
   s.wantAlertM = num(s.wantAlertM, 2000);
@@ -122,6 +136,6 @@ const write = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(S))
 export const save = debounce(write, 150);
 export const saveNow = write;
 export function replace(data) { S = ensure(data); saveNow(); emit('replaced'); return S; }
-export function reset() { const seen = S.seen, settings = S.settings, sent = !!(S.profile && S.profile.send); S = empty(); S.seen = seen; S.settings = settings; if (sent) S.profOut = { op: 'del' }; /* 運営に送ったプロフィールも消す（v0.20.0。端末の番号は同じまま） */ try { localStorage.removeItem('meguri_events_v1'); localStorage.removeItem('meguri_api'); } catch (e) {} saveNow(); emit('replaced'); return S; } // イベントの控え・試しの受け口も消す（v0.15.3）
+export function reset() { const seen = S.seen, settings = S.settings, sent = !!(S.profile && S.profile.send), inv = S.invite; S = empty(); S.seen = seen; S.settings = settings; if (inv) S.invite = inv; /* 招待の記念を足した数は残す（v1.2.0） */ if (sent) S.profOut = { op: 'del' }; /* 運営に送ったプロフィールも消す（v0.20.0。端末の番号は同じまま） */ try { localStorage.removeItem('meguri_events_v1'); localStorage.removeItem('meguri_api'); } catch (e) {} saveNow(); emit('replaced'); return S; } // イベントの控え・試しの受け口も消す（v0.15.3）
 export function exportJSON() { return JSON.stringify({ app: 'honya-map', ver: APP_VER, at: new Date().toISOString(), from: NATIVE ? 'app' : 'web', data: S }, null, 1); } // from：どこから書き出したか（11/27。アプリへの引っ越しのお礼のため）
 export function parseImport(text) { const j = JSON.parse(text); const d = j.data || j; if (!d || !Array.isArray(d.visits)) throw new Error('bad'); return d; }

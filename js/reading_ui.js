@@ -2,17 +2,17 @@
 // 地図の大きなボタン「ここから読む」で時間を計りはじめ（本も読みかたも選ばない）、読み終えたら「しおりをはさむ」で止める（v0.14.4・名前は v0.24.0）。読んだ時間だけページが増える
 // v0.24.0（ぶっくまさん 11/18。mekuru との違いは「どこで」）：1km以上動いて読んだ記録は「移動読書」。しおりをはさんだあとは「どこで」を大きく。読み終えたら「1冊の旅」
 // アプリは閉じてよい（時刻で計る）。読んでいる本は、読書中のボタンを押したときに、えらびたい人だけえらぶ
-import { esc, icon, $, $$, fmtDate, fmtMin, fmtDist, todayISO, emit, APPX, APPX_READ } from './util.js?v=1.1.0';
-import { READ } from './config.js?v=1.1.0';
-import { S, save } from './state.js?v=1.1.0';
-import { POS } from './position.js?v=1.1.0';
-import * as R from './reading.js?v=1.1.0';
-import { closeModal, toast, openModal, stopScan, scanIsbn, searchBook, confirmBox, dirLink, currentView } from './ui.js?v=1.1.0';
-import { BYID } from './data.js?v=1.1.0';
-import { tabiImage, shareBlob } from './share.js?v=1.1.0';
-import { noteShare } from './game.js?v=1.1.0';
-import { queueAct } from './events.js?v=1.1.0';
-import * as RC from './readcard.js?v=1.1.0';
+import { esc, icon, $, $$, fmtDate, fmtMin, fmtDist, todayISO, emit, APPX, APPX_READ } from './util.js?v=1.2.0';
+import { READ } from './config.js?v=1.2.0';
+import { S, save } from './state.js?v=1.2.0';
+import { POS } from './position.js?v=1.2.0';
+import * as R from './reading.js?v=1.2.0';
+import { closeModal, toast, openModal, stopScan, scanIsbn, searchBook, confirmBox, dirLink, currentView } from './ui.js?v=1.2.0';
+import { BYID } from './data.js?v=1.2.0';
+import { tabiImage, shareBlob } from './share.js?v=1.2.0';
+import { noteShare } from './game.js?v=1.2.0';
+import { queueAct } from './events.js?v=1.2.0';
+import * as RC from './readcard.js?v=1.2.0';
 
 const cover = (b) => `<div class="rcover">${b.cover ? `<img src="${esc(b.cover)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : icon('book')}</div>`;
 const hm = (t) => { const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -60,6 +60,7 @@ export function finishTrip() {
 // 前は上に細い帯で「読書 32分 +32ページ（移動しながら 6km）」。地図の画面でないときは、これまでどおり帯で
 let sdTimer = null;
 export function showShiori(r) {
+  emit('review-moment', { w: 'shiori', ms: 6000 }); // レビューのお願い（v1.2.0・しおりの表示が消えたあと。条件は review.js）
   clearInterval(sdTimer); const old = $('#shiori-done'); if (old) old.remove();
   const dock = $('#bottom-dock');
   if (currentView !== 'map' || !dock) { toast(`📖 ${r.pl ? R.placeText(r.pl) : '読書'}　${fmtMin(r.min)}　+${r.pg}ページ`, 'ok'); return; }

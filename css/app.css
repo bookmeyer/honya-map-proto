@@ -826,3 +826,26 @@ details.chap-pro summary b{font-family:var(--display);font-weight:400}
 .am-store{text-decoration:none}
 .diary.off .am-go{margin-top:6px}
 .am-home{background:var(--card-2);border-left:4px solid var(--shu-2,#E8573A);padding:6px 10px;border-radius:6px;font-weight:700}
+/* ---- v1.2.0（12/12）：シェアの1タップ・カード・招待・お祝い・日本地図・物語の手直し ---- */
+.share-row{margin-top:10px}.share-btns{display:flex;gap:8px;flex-wrap:wrap}.share-btns .btn{flex:1 1 auto}
+.share-sw{display:flex;flex-direction:column;gap:2px;margin:8px 0 2px}.chk.sw{font-size:14px;color:var(--ink-2)}
+.card-prev{display:flex;align-items:center;justify-content:center;min-height:180px;margin:6px 0 10px;background:var(--paper-2);border:var(--edge-w) solid var(--edge);border-radius:16px;overflow:hidden}
+.card-prev img{display:block;width:100%;height:auto}.card-prev.busy{opacity:.6}
+.share-text{white-space:pre-wrap;word-break:break-all;margin:4px 0 8px;padding:8px 10px;border-radius:10px;background:var(--card-2)}
+.iv-code{margin:10px 0;padding:14px 10px;text-align:center;font-size:26px;font-weight:800;letter-spacing:.04em;background:var(--gold-soft);border:var(--edge-w) solid var(--edge);border-radius:16px;box-shadow:var(--hard-s);user-select:all}
+.iv-qr{display:flex;justify-content:center;margin:6px 0}.iv-qr svg{width:200px;height:200px;background:#fff;border-radius:12px;padding:6px}
+.iv-gift{margin:10px 0;font-size:14px}.iv-gift li{margin:4px 0}
+.iv-nudge{display:block;margin:10px auto 0;font-size:14px}
+.month-line{display:block;width:100%;margin:0 0 10px;padding:10px 12px;text-align:left;font-weight:700;font-size:14px;background:var(--gold-soft);color:var(--ink);border:var(--edge-w) solid var(--edge);border-radius:12px;cursor:pointer}
+.celebrate h2{text-align:center}.cb-prev{min-height:260px}
+.cb-list{list-style:none;padding:0;margin:8px 0}.cb-list li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line-2)}
+.cb-list li b{flex:none}.cb-list li span{flex:1}.cb-why{text-align:center;color:var(--ink-2)}
+.ti-card{margin-left:auto;flex:none}
+.prefmap{margin:6px 0 14px}.jp-head{font-size:15px;margin-bottom:4px}.jp-head b{font-size:26px;color:var(--shu-2)}
+.jp-wrap{background:var(--card);border:var(--edge-w) solid var(--edge);border-radius:16px;padding:6px}.jp-map{display:block;width:100%;height:auto}
+.jp-key{display:flex;gap:14px;justify-content:center;margin:8px 0 2px;font-size:13px}.jp-key i{display:inline-block;width:14px;height:14px;border:1.5px solid var(--edge);border-radius:4px;margin-right:4px;vertical-align:-2px}
+.story-body p.ln{cursor:pointer;border-radius:6px}.story-body p.ln:active{background:var(--paper-2)}
+.ln-ed{display:inline-block;margin-left:6px;padding:0 6px;font-size:11px;font-weight:700;line-height:18px;color:var(--ink-2);border:1px solid var(--line-2);border-radius:9px;vertical-align:1px}
+.ln-rm{margin-top:6px;font-size:12px}
+#le-t{width:100%;border:2px solid var(--edge);border-radius:var(--r-m,12px);padding:10px;font-size:16px;background:var(--card)}
+.cp-share{margin-top:8px}

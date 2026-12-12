@@ -5,13 +5,15 @@
 //  - 始まりの日より前に作ったカードには出さない。「バーコードだけ」の特典は、バーコードで作ったカードだけ
 //  - 対象かどうかは、この端末の中だけで決める。サーバーには何も送らない（ボタンは運営のページ go.php を開くだけ。リンクはアプリに入れない）
 //  - 音・振動・赤い光は使わない（本めぐりは静かに）
-import { esc, todayISO } from './util.js?v=1.1.0';
-import { BYID, isLib } from './data.js?v=1.1.0';
-import { EV, giftURL, isbn13 } from './events.js?v=1.1.0';
+import { esc, todayISO } from './util.js?v=1.2.0';
+import { S } from './state.js?v=1.2.0';
+import { BYID, isLib } from './data.js?v=1.2.0';
+import { EV, giftURL, isbn13 } from './events.js?v=1.2.0';
 
 const bookstoreCard = (c) => {
   const id = String((c && c.s) || '');
-  if (!id || /^[Lu]/.test(id) || id === 'myshop' || id === 'demo1') return false; // L＝図書館・u＝自分で足した店
+  const pend = /^u/.test(id) && (S.pend || []).some((p) => p.i === id && !p.to && p.k !== 'lib'); // 確かめ中の本屋（v1.2.0・案C）は出す
+  if (!id || (/^[Lu]/.test(id) && !pend) || id === 'myshop' || id === 'demo1') return false; // L＝図書館・u＝自分で足した店
   const st = BYID.get(id);
   return !st || !(isLib(st) || st.demo || st.custom); // 地図から外した店・閉店した店も、本屋ならよい
 };

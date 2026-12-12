@@ -16,11 +16,11 @@ const TEST_API = 'https://tsunagubooks.com/meguri-test/api/';
 const PROD_API = 'https://tsunagubooks.com/meguri/api/';
 const PUSH = process.argv.includes('--push');
 
-const KEEP = (f) => /^(index|howto|privacy|terms|join|contact)\.html$/.test(f) || /^(sw\.js|manifest\.webmanifest|ogp\.png|icon-[a-z0-9-]+\.png|apple-touch-icon\.png)$/.test(f) || /^(css|js|data)\//.test(f);
+const KEEP = (f) => /^(index|howto|privacy|terms|join|contact|go)\.html$/.test(f) || /^(sw\.js|manifest\.webmanifest|ogp(-invite)?\.png|icon-[a-z0-9-]+\.png|apple-touch-icon\.png)$/.test(f) || /^(css|js|data)\//.test(f);
 const files = execSync('git ls-files', { cwd: SRC, encoding: 'utf8' }).split('\n').filter(Boolean).filter(KEEP);
-for (const f of ['join.html', 'contact.html']) if (!files.includes(f) && fs.existsSync(path.join(SRC, f))) files.push(f); // 窓口のページ（v0.37.0。まだ git に入っていないとき）
+for (const f of ['join.html', 'contact.html', 'go.html', 'ogp-invite.png']) if (!files.includes(f) && fs.existsSync(path.join(SRC, f))) files.push(f); // 窓口のページ（v0.37.0。まだ git に入っていないとき）
 // まだ git に入っていない新しい部品（js/*.js など）も写す
-for (const d of ['js', 'css']) for (const f of fs.readdirSync(path.join(SRC, d))) { const r = `${d}/${f}`; if (!files.includes(r) && fs.statSync(path.join(SRC, r)).isFile()) files.push(r); }
+for (const d of ['js', 'css', 'data']) for (const f of fs.readdirSync(path.join(SRC, d))) { const r = `${d}/${f}`; if (!files.includes(r) && fs.statSync(path.join(SRC, r)).isFile()) files.push(r); }
 
 const BAND = '<div id="test-band" style="position:fixed;left:0;right:0;top:0;z-index:9999;background:#C1121F;color:#fff;font:700 11px/1.7 sans-serif;text-align:center;pointer-events:none;padding-top:env(safe-area-inset-top)">テスト版（本番ではありません・記録はテスト用のサーバーへ）</div>';
 const noindex = (s) => s.replace(/<head>/i, '<head>\n<meta name="robots" content="noindex, nofollow">').replace(/^.*<link rel="canonical"[^>]*>\s*\n/m, '');
