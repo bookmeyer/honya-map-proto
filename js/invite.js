@@ -52,18 +52,27 @@ export async function redeem(raw) {
   return { ok: false, msg: MSG[j.error] || 'うまく入れられませんでした。あとで、もう一度お試しください' };
 }
 // ボーナスタイムの残り（v1.2.0）：{ days: あと何日, until: '12月19日' }。終わっていたら null
-export function boostInfo() { const u = S.invite && S.invite.used; const t = u ? Date.parse(u.until) : NaN; if (!(t > Date.now())) return null; const d = new Date(t); return { days: Math.ceil((t - Date.now()) / 86400000), until: `${d.getMonth() + 1}月${d.getDate()}日` }; }
+export const boostInfo = () => G.boostInfo(); // 数え方は game.js（地図の帯・めぐり帳と同じ）
 // 合言葉を入れた直後のお知らせ（12/12 ぶっくまさん「ボーナスタイムの表示がなかったような？」→ トーストをやめて窓に）。閉じたら then（外を押して閉じても）
 export function showBonusStart(code, then) {
   const b = boostInfo();
   openModal(`<h2>🎁 ボーナスタイムが始まりました</h2>
     <p>合言葉「${esc(code)}」で始めたので、今日から7日間${b ? `（${b.until}まで）` : ''}、スタンプと本のカードでもらえるページが<b>2倍</b>です。</p>
     <ul class="plain"><li>最初のスタンプには「旅立ち」の枠がつきます</li><li>あなたが最初のスタンプを押すと、誘ってくれた人にも記念が届きます</li></ul>
-    <p class="muted small">残りの日数は、上の「第○巻」の「×2」の印と、めぐり帳のいちばん上で見られます。</p>
+    <p class="muted small">ボーナスタイムのあいだは、地図の左上に「🎁 ボーナスタイム あと○日」の札が出ます。押すと、いつまでかを見られます。</p>
     <div class="actions"><button class="btn primary wide" id="bn-go">はじめる</button></div>`);
   let done = false; const fin = () => { if (done) return; done = true; mo.disconnect(); if (then) then(); };
   const mo = new MutationObserver(() => { if ($('#modal').hidden) fin(); }); mo.observe($('#modal'), { attributes: true, attributeFilter: ['hidden'] });
   $('#bn-go').onclick = () => closeModal();
+}
+// ボーナスタイムの札（地図の左上）を押したとき（v1.2.0）
+export function showBonusInfo() {
+  const b = boostInfo(); if (!b) return;
+  openModal(`<h2>🎁 ボーナスタイム中</h2>
+    <p class="bn-left"><b>${esc(b.left)}</b>（${esc(b.until)}まで）</p>
+    <p>スタンプと本のカードでもらえるページが<b>2倍</b>です。お店で押したスタンプが対象です（お試し歩きは2倍になりません）。</p>
+    <div class="actions"><button class="btn primary wide" id="bn-ok">閉じる</button></div>`);
+  $('#bn-ok').onclick = () => closeModal();
 }
 // 様子を見る（開いたとき・6時間に1回）：成立した人数 → 記念のページと称号、ふたり押し
 export async function refresh(force = false) {

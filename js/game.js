@@ -21,6 +21,13 @@ export function regularInfo(id) { const days = regularDays(id); const rank = reg
 // 物語のページ（行動で増えた分＋歩いた分）と、いまの巻
 // ボーナスタイム（v1.2.0・招待。12/12 ぶっくまさん「旅立ちの7日間」から改名）：合言葉を入れてから7日間、スタンプと本のカードのページが2倍（ほかの加算は2倍にしない）
 export const boostOn = () => { const u = S.invite && S.invite.used; return !!(u && Date.now() < Date.parse(u.until)); };
+// 残り（12/12 ぶっくまさん「いま、ボーナスタイムなのかがわかりづらい。あと何日なのかも」）：{ days: 暦であと何日, until: '12月19日', left: 'あと7日'／最後の日は'今日の15時まで', short: 'あと7日'／'今日まで' }。終わっていたら null
+export function boostInfo() {
+  const u = S.invite && S.invite.used; const t = u ? Date.parse(u.until) : NaN; if (!(t > Date.now())) return null;
+  const d = new Date(t), now = new Date(); const day = (x) => Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) / 86400000;
+  const days = Math.round(day(d) - day(now)); const until = `${d.getMonth() + 1}月${d.getDate()}日`;
+  return { days, until, left: days > 0 ? `あと${days}日` : `今日の${d.getHours()}時まで`, short: days > 0 ? `あと${days}日` : '今日まで' };
+}
 export const storyPages = () => (S.pg || 0) + pagesTotal();
 export const volume = () => volOf(storyPages());
 export function addPages(n) { const before = volume(); S.pg = (S.pg || 0) + n; const d = todayISO(); S.pgDay = S.pgDay || {}; S.pgDay[d] = (S.pgDay[d] || 0) + n; const after = volume(); save(); emit('pages', { n, before, after }); return { before, after }; }

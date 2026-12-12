@@ -87,6 +87,8 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (Date.now() - E.EV.at > 5 * 60 * 1000) E.loadEvents(); E.noteOpen(); E.flushSoon(1000); RU.checkForgot(); INV.refresh(); }); // 招待の成立（6時間に1回まで。v1.2.0） // 読書の「おわる」の押し忘れ：開いたときに聞く（v0.23.0）
   window.addEventListener('online', () => E.flushSoon(500)); E.flushSoon(4000); setTimeout(() => E.noteOpen(), 3000); // その日に開いた（1日1回。ポリシー 2026-11-19 に同意した人だけ。v0.25.0）
   setupSearch(); refreshHud(); RU.renderReadBtn();
+  $('#boost-pill').onclick = () => INV.showBonusInfo(); // ボーナスタイムの札（v1.2.0）
+  setInterval(() => { const bp = $('#boost-pill'); if (bp && !bp.hidden && !G.boostOn()) refreshHud(); }, 60000); // 終わった時刻に札を消す
   setTimeout(() => INV.refresh(), 5000); // 招待の成立・ふたり押し（合言葉を作った人・入れた人だけ。v1.2.0）
   const NI = window.__meguriNative; // 招待のリンク・Android のインストールの referrer から届いた合言葉（v1.2.0）
   if (NI) { NI.onInvite = (p) => INV.receive(INV.codeOfParam(p)); const held = NI.takeInvite ? NI.takeInvite() : ''; if (held) NI.onInvite(held); }

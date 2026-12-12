@@ -843,6 +843,10 @@ details.chap-pro summary b{font-family:var(--display);font-weight:400}
 .ti-card{margin-left:auto;flex:none}
 /* ボーナスタイム（v1.2.0）：「第○巻」の右上に ×2・めぐり帳のいちばん上の1行 */
 .lv{position:relative}.lv.boost::after{content:'×2';position:absolute;top:-9px;right:-10px;background:var(--shu);color:#fff;border:2px solid var(--edge);border-radius:10px;font-family:var(--display);font-size:11px;line-height:1;padding:3px 5px}
+.boost-pill{position:absolute;left:12px;top:calc(var(--head) + 12px);z-index:6;max-width:calc(100% - 92px);display:flex;align-items:center;gap:6px;background:#FFF0C2;color:var(--ink);border:2px solid var(--edge);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;line-height:1.2;box-shadow:0 3px 0 var(--edge);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.boost-pill b{color:var(--shu);font-size:14px}.boost-pill .bp-x{font-size:11px;font-weight:700;color:#fff;background:var(--shu);border-radius:8px;padding:2px 6px}
+#search-box:not([hidden]) ~ .boost-pill{display:none}
+.bn-left{font-size:20px;margin:6px 0 10px}.bn-left b{color:var(--shu);font-size:26px}
 .boost-line{background:#FFF0C2;border:2px solid var(--edge);border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:13px;line-height:1.5}
 .ti-n{flex:0 0 auto;max-width:50%}.ti-c{flex:1 1 auto;min-width:0} /* 称号の名前を途中で折らない（「案／内人」になっていた・12/12） */
 .prefmap{margin:6px 0 14px}.jp-head{font-size:15px;margin-bottom:4px}.jp-head b{font-size:26px;color:var(--shu-2)}
