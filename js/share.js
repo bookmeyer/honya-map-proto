@@ -81,7 +81,7 @@ export async function stampImage(st, opts = {}) {
   // 店名が2行になるときは、絵を少し低くして、下の行（合言葉の札）と重ならないように（v1.2.0）
   g.font = `54px ${DISP}`; const lines = wrap(g, opts.hide ? (st.t === 'l' ? '今日の図書館' : '今日の本屋さん') : st.n, W - 120).slice(0, 2);
   const AH = W - 120 - Math.max(0, lines.length * 62 + 60 + W + 44 - (invCode() ? 1206 : 1240)), TY = 60 + AH + 104;
-  const sheet = !!(opts.hide || opts.sheet); /* スタンプ帳の形（名前を隠すときは、いつもこれ。名前を出してスタンプ帳にもできる・12/12） */
+  const sheet = opts.sheet !== false; /* スタンプ帳の形（12/12 ぶっくまさん「どちらもスタンプ帳にしたい」：名前を出しても隠しても、いつもこれ。地図の形は sheet: false のときだけ） */
   let mapDrawn = false; const mc = sheet ? null : await snapshotAt(st.lo, st.la);
   if (mc) { try { const side = Math.min(mc.width, mc.height), sh = side * AH / (W - 120); g.save(); rrect(g, 60, 60, W - 120, AH, 36); g.clip(); g.drawImage(mc, (mc.width - side) / 2, (mc.height - sh) / 2, side, sh, 60, 60, W - 120, AH); g.restore(); mapDrawn = true; } catch (e) { mapDrawn = false; } }
   if (!mapDrawn && sheet) await sheetArt(g, W, AH, st, reg, ink, opts); // スタンプ帳の形：地図の代わりに（12/12）
