@@ -46,7 +46,7 @@ async function sheetArt(g, W, AH, st, reg, ink, opts) {
   g.save(); rrect(g, X, Y, S2, AH, 36); g.clip();
   g.fillStyle = '#FFFFFF'; g.fillRect(X, Y, S2, AH);
   g.fillStyle = '#FFD447'; g.fillRect(X, Y, S2, HB); g.fillStyle = INK; g.fillRect(X, Y + HB - 4, S2, 4);
-  const order = Object.keys(S.stamps).sort((a, b) => String((S.stamps[a] || {}).d || '').localeCompare(String((S.stamps[b] || {}).d || '')) || (a === st.i ? 1 : 0) - (b === st.i ? 1 : 0));
+  const order = Object.keys(S.stamps).sort((a, b) => String((S.stamps[a] || {}).d || '').localeCompare(String((S.stamps[b] || {}).d || '')) || (st && a === st.i ? 1 : 0) - (st && b === st.i ? 1 : 0)); /* st が無いとき（地図にない店だけのとき）も止まらないように（12/12） */
   if (st && !order.includes(st.i)) order.push(st.i);
   const n = order.length, pos = st ? order.indexOf(st.i) + 1 : 0; /* st が無い（まだ1つも無い）ときは、空きマスだけ */
   g.textBaseline = 'alphabetic'; g.fillStyle = INK; g.textAlign = 'left'; g.font = `40px ${DISP}`; g.fillText('スタンプ帳', X + 40, Y + 80);

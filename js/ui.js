@@ -21,7 +21,7 @@ export function toast(msg, kind = '') { const box = $('#toasts'); const t = docu
 // ひとりでに開く窓（お知らせなど）は、これまでどおりスタンプの画面の後ろ（閉じてから見える）
 let capTap = 0;
 document.addEventListener('click', (e) => { const t = e.target; if (t && t.closest && (t.closest('#capture') || t.closest('#modal.over-cap'))) capTap = Date.now(); }, true);
-export function openModal(html) { $('#modal-box').innerHTML = html; const cap = $('#capture'); $('#modal').classList.toggle('over-cap', !!cap && !cap.hidden && Date.now() - capTap < 5000); $('#modal').hidden = false; $('#modal-box').scrollTop = 0; }
+export function openModal(html) { $('#modal-box').innerHTML = html; const cap = $('#capture'); const keep = !$('#modal').hidden && $('#modal').classList.contains('over-cap'); /* 開いている窓の中身を入れかえるときは、前の重なりのまま（電波が弱くて5秒を越えても、スタンプの画面の後ろに回らない。12/12） */ $('#modal').classList.toggle('over-cap', !!cap && !cap.hidden && (keep || Date.now() - capTap < 5000));$('#modal').hidden = false; $('#modal-box').scrollTop = 0; }
 export function closeModal() { stopScan(); $('#modal').hidden = true; $('#modal-box').innerHTML = ''; }
 export function confirmBox(container, msg, onYes, yesLabel = '消す') { container.innerHTML = `<div class="status-card sumi">${esc(msg)}</div><div class="actions"><button class="btn danger" id="cf-yes">${esc(yesLabel)}</button><button class="btn ghost" id="cf-no">やめる</button></div>`; $('#cf-no', container).onclick = () => { container.innerHTML = ''; }; $('#cf-yes', container).onclick = () => { container.innerHTML = ''; onYes(); }; }
 export function switchView(v) {
