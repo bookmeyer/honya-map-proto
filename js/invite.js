@@ -74,10 +74,10 @@ export function showBonusInfo() {
     <div class="actions"><button class="btn primary wide" id="bn-ok">閉じる</button></div>`);
   $('#bn-ok').onclick = () => closeModal();
 }
-// 様子を見る（開いたとき・6時間に1回）：成立した人数 → 記念のページと称号、ふたり押し
+// 様子を見る（開いたとき・戻ったとき。30分に1回まで。12/12 6時間→30分：ぶっくまさん「誘ったがわをみてますが、なにもでてないです」＝先に1回聞いていると6時間待ちになっていた）：成立した人数 → 記念のページと称号、ふたり押し
 export async function refresh(force = false) {
   if (!canSend()) return;
-  const I = inv(); if (!force && Date.now() - (I.chk || 0) < 6 * 3600 * 1000) return;
+  const I = inv(); if (!force && Date.now() - (I.chk || 0) < 30 * 60 * 1000) return;
   if (!I.code && !I.used) return; // 合言葉を作っていない・入れていない人は聞かない
   const j = await post({ op: 'status' }); if (!j.ok) return;
   I.chk = Date.now(); if (typeof j.code === 'string' && j.code) I.code = j.code;
@@ -110,6 +110,7 @@ export const tailText = () => { const c = myCode(); return c && S.settings.share
 export async function openInvite() {
   openModal(`<h2>友だちを誘う</h2><p class="hint">合言葉を作っています…</p>`);
   const code = await ensureCode();
+  if (code) refresh(true); // 「友だちを誘う」を開いたら、すぐ成立を聞く（12/12）
   if (!$('#modal') || $('#modal').hidden) return;
   if (!code) { openModal(`<h2>友だちを誘う</h2><div class="status-card sumi">${canSend() ? '合言葉を作れませんでした。電波のある所で、あとでもう一度開いてください。' : '新しいプライバシーポリシーに同意すると、合言葉が作れます。'}</div><div class="actions"><button class="btn ghost wide" id="iv-close">閉じる</button></div>`); $('#iv-close').onclick = closeModal; return; }
   const url = linkOf(code); const qr = window.meguriQR ? window.meguriQR.svg(url, 200) : '';

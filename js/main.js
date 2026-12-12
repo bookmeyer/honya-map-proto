@@ -84,7 +84,7 @@ async function boot() {
   on('map-credit', ({ fix, add }) => { const pg = fix * MAP_CREDIT.fix + add * MAP_CREDIT.add; /* v0.29.0：直し +100・地図にない店 +150 */ G.addPages(pg); refreshHud(); toast(`あなたの報告で、みんなの地図が${add ? '広がり' : '直り'}ました。ありがとうございます（+${pg}ページ${add ? '・称号「開拓者」' : '・称号「地図守り」'}）`, 'ok'); }); // 地図守り・開拓者（v0.26.0）
   SH.loadShops(); setInterval(() => { if (document.visibilityState === 'visible') SH.loadShops(); }, 15 * 60 * 1000);
   E.loadEvents(); setInterval(() => { if (document.visibilityState === 'visible') E.loadEvents(); }, 10 * 60 * 1000);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (Date.now() - E.EV.at > 5 * 60 * 1000) E.loadEvents(); E.noteOpen(); E.flushSoon(1000); RU.checkForgot(); INV.refresh(); }); // 招待の成立（6時間に1回まで。v1.2.0） // 読書の「おわる」の押し忘れ：開いたときに聞く（v0.23.0）
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (Date.now() - E.EV.at > 5 * 60 * 1000) E.loadEvents(); E.noteOpen(); E.flushSoon(1000); RU.checkForgot(); INV.refresh(); }); // 招待の成立（30分に1回まで。v1.2.0） // 読書の「おわる」の押し忘れ：開いたときに聞く（v0.23.0）
   window.addEventListener('online', () => E.flushSoon(500)); E.flushSoon(4000); setTimeout(() => E.noteOpen(), 3000); // その日に開いた（1日1回。ポリシー 2026-11-19 に同意した人だけ。v0.25.0）
   setupSearch(); refreshHud(); RU.renderReadBtn();
   $('#boost-pill').onclick = () => INV.showBonusInfo(); // ボーナスタイムの札（v1.2.0）
