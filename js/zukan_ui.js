@@ -21,6 +21,7 @@ import { diaryHTML, diaryTeaser, openDiary, pickDayDiary } from './diary.js?v=1.
 import { renderCardBox } from './readcard.js?v=1.2.0'; // 読書カード（v0.39.0）
 import { renderShopTab } from './myshop_ui.js?v=1.2.0'; // 自分の本屋（v0.39.0）
 import { monthLineHTML, bindMonthLine, monthButtonHTML, openMonthCard, renderPrefMap } from './cards_ui.js?v=1.2.0'; // 月のふり返り・日本地図のカード（v1.2.0）
+import { prepCode } from './sharekit.js?v=1.2.0'; // シェアの前に合言葉を用意（v1.2.0）
 import { openInvite, canSend as invOK, boostInfo } from './invite.js?v=1.2.0'; // 友だちを誘う（v1.2.0）
 
 // ---------- 今日の物語 ----------
@@ -122,7 +123,7 @@ export function renderZukan() {
   $('#pf-title').onclick = openTitles; if ($('#pf-titles')) $('#pf-titles').onclick = openTitles; // 称号の一覧ともらい方（v0.33.2）
   if ($('#pf-addstore')) $('#pf-addstore').onclick = () => startAdd(); // 地図にない本屋を知らせる（v0.31.0）
   $('#pf-toggle').onclick = () => { S.settings.pfOpen = !S.settings.pfOpen; save(); renderZukan(); }; // 上の枠は、ふだんはたたんでおく（スタンプを上に。v0.13）
-  $('#pf-share').onclick = async () => { try { const ids = Object.keys(S.stamps); const top = ids.map((id) => BYID.get(id)).filter(Boolean).sort((a, b) => rarityOf(b) - rarityOf(a)); const blob = await profileImage({ level: lv, title, st, topStamps: top, avatar: S.settings.avatar, handle: S.settings.handle }); const r = await shareBlob(blob, 'honya-profile.png', '本めぐり', `${S.settings.handle ? S.settings.handle + '　' : ''}第${lv}巻 ${title} スタンプ${st.stamps} #本めぐり` + tailText()); if (r !== 'cancel') G.noteShare('profile', '', r); if (r !== 'cancel') toast(r === 'saved' ? '画像を保存しました' : 'シェアしました', 'ok'); } catch (e) { toast('画像にできませんでした', 'warn'); } };
+  $('#pf-share').onclick = async () => { try { await prepCode(); /* 合言葉がまだ無い人も、作ってから画像と文面に入れる（12/12 ぶっくまさん「この画面のシェアに誘う機能いれたほうがよくない？」） */ const ids = Object.keys(S.stamps); const top = ids.map((id) => BYID.get(id)).filter(Boolean).sort((a, b) => rarityOf(b) - rarityOf(a)); const blob = await profileImage({ level: lv, title, st, topStamps: top, avatar: S.settings.avatar, handle: S.settings.handle }); const r = await shareBlob(blob, 'honya-profile.png', '本めぐり', `${S.settings.handle ? S.settings.handle + '　' : ''}第${lv}巻 ${title} スタンプ${st.stamps} #本めぐり` + tailText()); if (r !== 'cancel') G.noteShare('profile', '', r); if (r !== 'cancel') toast(r === 'saved' ? '画像を保存しました' : 'シェアしました', 'ok'); } catch (e) { toast('画像にできませんでした', 'warn'); } };
   $$('.segmented button').forEach((b) => b.classList.toggle('active', b.dataset.sub === currentSub));
   $$('.sub[id^="sub-"]').forEach((el) => el.classList.toggle('active', el.id === 'sub-' + currentSub));
   const fr = frameOf(lv); const ids = Object.keys(S.stamps);
