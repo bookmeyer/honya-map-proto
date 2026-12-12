@@ -184,6 +184,7 @@ textarea{min-height:76px;resize:vertical}
 .pf-sum{margin:10px 0 0;font-size:13px;color:var(--ink-2)}
 .pf-toggle{margin-top:8px;font-size:13px}
 .profile .ph .pf-side{margin-left:auto;display:flex;flex-direction:column;align-items:stretch;gap:8px;flex:none} /* シェアの↑と「友だちを誘う」を並べて（12/12） */
+.pf-inv-note{display:block;width:100%;margin:10px 0 2px;padding:8px 12px;background:#FFF0C2;border:2px solid var(--edge);border-radius:12px;font:inherit;font-size:12.5px;line-height:1.55;color:var(--ink);text-align:left;cursor:pointer}.pf-inv-note b{color:var(--shu);white-space:nowrap}
 .profile .ph .pf-inv{font-size:12px;line-height:1.3;padding:6px 8px;min-height:0;white-space:nowrap}
 #capture .lvup{word-break:auto-phrase;text-wrap:balance}
 details.more{margin-top:4px}

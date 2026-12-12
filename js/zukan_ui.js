@@ -1,5 +1,5 @@
 // めぐり帳（view-zukan）：スタンプ・本・物語・月のふり返り・県
-import { pagesForVol, frameOf, PREFS } from './config.js?v=1.2.0';
+import { pagesForVol, frameOf, PREFS, INVITE } from './config.js?v=1.2.0';
 import { esc, icon, $, todayISO, $$, fmtDate, prefOf, fmtMin, APPX, APPX_READ } from './util.js?v=1.2.0';
 import { S, save } from './state.js?v=1.2.0';
 import { BYID, rarityOf, STORES, stampSVG } from './data.js?v=1.2.0';
@@ -111,7 +111,7 @@ export function renderMonth() {
 // ---------- めぐり帳（view-zukan） ----------
 export function renderZukan() {
   const st = G.stats(); const lv = G.volume(); const pgs = G.storyPages(); const title = G.currentTitle();
-  $('#profile').innerHTML = `<div class="ph">${S.settings.avatar ? `<img class="avatar big" src="${esc(S.settings.avatar)}" alt="">` : ''}<div class="lvbig"><small>第</small>${lv}<small>巻</small></div><div style="min-width:0"><div class="tt">${S.settings.handle ? `${esc(S.settings.handle)}<button class="icon-btn sm" id="pf-name" aria-label="名前を変える">${icon('pen')}</button>` : `<button class="linkish" id="pf-name">${icon('pen')}名前を付ける</button>`}</div><button type="button" class="t linkish ti-open" id="pf-title">称号「${esc(title || '本屋あるき見習い')}」 ›</button><div class="t">📖 ${pgs}ページ（あと${pagesForVol(lv + 1) - pgs}ページで第${lv + 1}巻）${st.streak ? `　🔥 ${st.streak}週連続` : ''}<br>うち歩いて ${st.pages}ページ</div></div><div class="pf-side"><button class="btn" id="pf-share" aria-label="シェア">${icon('share')}</button>${invOK() ? '<button type="button" class="btn small pf-inv" id="pf-invite">友だちを<br>誘う</button>' : ''}</div></div>
+  $('#profile').innerHTML = `<div class="ph">${S.settings.avatar ? `<img class="avatar big" src="${esc(S.settings.avatar)}" alt="">` : ''}<div class="lvbig"><small>第</small>${lv}<small>巻</small></div><div style="min-width:0"><div class="tt">${S.settings.handle ? `${esc(S.settings.handle)}<button class="icon-btn sm" id="pf-name" aria-label="名前を変える">${icon('pen')}</button>` : `<button class="linkish" id="pf-name">${icon('pen')}名前を付ける</button>`}</div><button type="button" class="t linkish ti-open" id="pf-title">称号「${esc(title || '本屋あるき見習い')}」 ›</button><div class="t">📖 ${pgs}ページ（あと${pagesForVol(lv + 1) - pgs}ページで第${lv + 1}巻）${st.streak ? `　🔥 ${st.streak}週連続` : ''}<br>うち歩いて ${st.pages}ページ</div></div><div class="pf-side"><button class="btn" id="pf-share" aria-label="シェア">${icon('share')}</button>${invOK() ? '<button type="button" class="btn small pf-inv" id="pf-invite">友だちを<br>誘う</button>' : ''}</div></div>${invOK() ? `<button type="button" class="pf-inv-note" id="pf-invite2">🎁 友だちが合言葉で始めて、お店でスタンプを押すと、あなたに <b>+${INVITE.pg}ページと称号</b>。友だちは <b>${INVITE.boostDays}日間ページ2倍</b>です ›</button>` : ''}
     ${S.settings.pfOpen ? `<div class="stats">${[['スタンプ', st.stamps], ['行きつけ', st.regulars], ['カード', st.cards], ['県', `${st.prefs}/47`]].map(([l, n]) => `<div class="s"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('')}</div>
     <div class="mapcredit">${icon('flag')}<span>あなたが直した店 <b>${st.mapall}</b>店${st.mapall ? '' : '（店の情報のまちがいを見つけて教えると、直ったときに +100ページと称号）'}</span><button type="button" class="btn small" id="pf-addstore">本屋を知らせる</button></div>
     <div class="titles">${(() => { const all = G.titles(); const got = all.filter((t) => t.ok); const next = all.filter((t) => !t.ok && !t.hidden).slice(0, 3); /* かくれ称号は出さない（v0.34.0） */ const rest = all.length - got.length - next.length; return [...got.map((t) => t.name), ...(S.evTitles || []).map((t) => t.name)].map((n) => `<span class="t">🏅 ${esc(n)}</span>`).join('') + next.map((t) => `<span class="t off" title="${esc(t.need)}">${esc(t.name)}（${esc(t.need)}）</span>`).join('') + (rest > 0 ? `<span class="t off">ほか${rest}</span>` : ''); })()}<button type="button" class="btn small" id="pf-titles">称号の一覧ともらい方</button></div>` :`<div class="pf-sum">スタンプ ${st.stamps}・行きつけ ${st.regulars}・カード ${st.cards}・県 ${st.prefs}/47</div>`}
@@ -119,6 +119,7 @@ export function renderZukan() {
   const bi = boostInfo(); if (bi) $('#profile').insertAdjacentHTML('afterbegin', `<div class="boost-line">🎁 <b>ボーナスタイム中</b>　${esc(bi.left)}（${bi.until}まで）・スタンプと本のカードのページが2倍</div>`); // v1.2.0
   $('#profile').insertAdjacentHTML('afterbegin', monthLineHTML()); bindMonthLine($('#profile')); // 毎月1日だけ「◯月のふり返りができました」（v1.2.0）
   if ($('#pf-invite')) $('#pf-invite').onclick = () => openInvite();
+  if ($('#pf-invite2')) $('#pf-invite2').onclick = () => openInvite(); // 誘うとどうなるか（12/12 ぶっくまさん「誘うボタンの近くにメリットを書くとよいかも」）
   $('#pf-name').onclick = () => nameModal(renderZukan);
   $('#pf-title').onclick = openTitles; if ($('#pf-titles')) $('#pf-titles').onclick = openTitles; // 称号の一覧ともらい方（v0.33.2）
   if ($('#pf-addstore')) $('#pf-addstore').onclick = () => startAdd(); // 地図にない本屋を知らせる（v0.31.0）
