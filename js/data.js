@@ -203,7 +203,7 @@ export function stampSVG(st, collected, size = 96, opts = {}) {
   const photo = opts.photo != null ? opts.photo : stampPhoto(st); // スタンプの写真（v0.26.0・店が送ったもの）。押す前は灰色でうすく
   const EDGE = '#1B1B1B'; const fill = collected ? main : '#ECE6DA', pic = collected ? picCol : '#BDB5A8', edge = collected ? EDGE : '#A69E91', nameCol = collected ? EDGE : '#A69E91';
   const outer = shape === 0 ? '<rect x="8" y="8" width="84" height="84" rx="22"/>' : shape === 1 ? '<circle cx="50" cy="50" r="42"/>' : '<path d="M50 7L87 28v44L50 93 13 72V28z"/>';
-  const lines = opts.lines || stampLabel(st.n); const lw = lines.map(widthOf); /* opts.lines：帯の文字をそのまま（名前を隠したカードの「今日、2つ目の / 本屋」など・v1.2.0） */ const two = lines.length > 1;
+  const lines = stampLabel(st.n); const lw = lines.map(widthOf); const two = lines.length > 1;
   const fs = two ? Math.max(7.5, Math.min(10.5, 66 / Math.max(...lw))) : Math.max(8.4, Math.min(13, 66 / lw[0]));
   const FONT = `font-size="${+fs.toFixed(2)}" font-family="'Mochiy Pop P One','Zen Maru Gothic','Hiragino Sans',sans-serif" fill="${nameCol}"`;
   const squeeze = (w) => (w * fs > 68 ? ' textLength="66" lengthAdjust="spacingAndGlyphs"' : ''); // 帯からはみ出しそうなときだけ横に詰める
